@@ -1,0 +1,139 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{xeCJK}
+\setCJKmainfont{Microsoft YaHei}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\geometry{margin=2.2cm}
+
+\newtheorem{theorem}{定理}
+\newtheorem{proposition}{命题}
+\newtheorem{definition}{定义}
+\newtheorem{remark}{注记}
+
+\title{\textbf{乘积流形上的随机 Bolza 变分流匹配（VTV-FM）理论推导与 VLA 动作块控制分析}}
+\author{Haoyang Jiang}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文系统推导用于 Vision-Language-Action (VLA) 动作块（Action Chunking）生成的二阶\textbf{随机 Bolza 变分流匹配（Stochastic Bolza VTV-FM, Scheme B）}理论框架。针对二阶流匹配从静态图像迁移到机器人连续控制时出现的核心难题——（1）流时间与物理执行时间的双轴耦合震荡；（2）连续关节与离散夹爪的混合流形冲突；（3）原版 VTV-FM 终端加速度强制归零（$a(1)=0$）导致的末端制动缺失；（4）确定性二阶相空间下的速度捷径泄漏（Velocity Shortcut Leakage）；以及（5）双重积分误差放大——本文给出完整的变分推导、信息论证明与闭式重锚定算法，并结合 ALOHA Sim 与 LIBERO 实证结果分析进一步强化的理论方向。
+\end{abstract}
+
+\section{问题设定：VLA 双时间轴相空间与乘积流形}
+
+设 VLA 策略在给定视觉观测、语言指令与本体状态条件 $c$ 下，生成长度为 $H$、维度为 $D$ 的动作块 $x \in \mathbb{R}^{H \times D}$。与仅含单一流时间 $t \in [0,1]$ 的图像生成不同，VLA 动作块同时具备\textbf{流演化时间轴} $t \in [0, 1]$ 与\textbf{物理执行时间轴} $h \in \{1, \dots, H\}$。
+
+同时，机器人动作空间并非均匀欧氏空间，而是\textbf{乘积流形（Product Manifold）} $\mathcal{M} = \mathcal{M}_{\text{arm}} \times \mathcal{M}_{\text{grip}}$：
+\begin{itemize}
+    \item \textbf{连续机械臂流形 $\mathcal{M}_{\text{arm}} \subseteq \mathbb{R}^{H \times D_{\text{arm}}}$：} 末端位置与关节角运动要求 $C^1/C^2$ 光滑，适合二阶相空间 $(x_t, v_t)$；
+    \item \textbf{离散夹爪/开关流形 $\mathcal{M}_{\text{grip}} \subseteq \mathbb{R}^{H \times D_{\text{grip}}}$：} 如双臂 ALOHA 的夹爪维 $(6, 13)$，包含阶跃切换信号，二阶惯性会导致闭合延迟或过冲。
+\end{itemize}
+因此，在乘积流形上天然采用解耦动力学：$\mathcal{M}_{\text{grip}}$ 保持一阶直线流匹配 $x_t^{\text{grip}} = (1-t)x_0^{\text{grip}} + t x_1^{\text{grip}}$（且 $v_t^{\text{grip}} \equiv 0$），而 $\mathcal{M}_{\text{arm}}$ 在二阶相空间中按 Bolza 变分原理演化。
+
+\section{Bolza-Sobolev 变分原理：严格打破 $a(1)=0$}
+
+\subsection{原版 VTV-FM 的边界缺陷}
+在原版 VTV-FM 中，条件轨迹通过极小化纯加速度能量（Lagrange 泛函）构造：
+\begin{equation}
+\mathcal{J}_0[x] = \frac{1}{2}\int_0^1 \|\ddot{x}(t)\|_2^2 \, dt, \quad \text{s.t. } x(0)=x_0,\; \dot{x}(0)=v_0,\; x(1)=x_1.
+\end{equation}
+由于终端速度 $v(1)=\dot{x}(1)$ 自由，一阶变分在 $t=1$ 处自动给出自然边界条件 $a(1)=\ddot{x}(1)=0$。在机器人操作中，$t \to 1$ 对应动作块收敛到示教轨线的最后阶段，$a(1)=0$ 意味着模型在接近终点时失去加速度修正与制动能力。
+
+\subsection{Bolza-Sobolev 泛函与一阶变分推导}
+为恢复非零终端加速度并兼顾物理轴光滑性，我们引入含 Mayer 终端速度惩罚与物理轴 Sobolev 正则的 \textbf{Bolza 泛函}：
+\begin{equation}
+\mathcal{J}[x] = \frac{1}{2}\int_0^1 \left( \|\ddot{x}_t\|_2^2 + \alpha \|\dot{x}_t\|_2^2 + \gamma \|D_h^2 x_t\|_2^2 \right) dt + \frac{\lambda}{2}\|\dot{x}_1\|_2^2,
+\end{equation}
+其中 $D_h^2$ 为沿物理时间轴 $h$ 的二阶有限差分算子，$\alpha \ge 0$ 为动能阻尼，$\gamma \ge 0$ 为时空模态耦合系数，$\lambda > 0$ 为终端流速度权重。
+
+取容许变分 $x(t) = x^*(t) + \epsilon \eta(t)$。固定 $x(0)=x_0, \dot{x}(0)=v_0, x(1)=x_1$ 且释放 $\dot{x}(1)$，则扰动满足：
+\begin{equation}
+\eta(0)=0, \qquad \dot{\eta}(0)=0, \qquad \eta(1)=0, \qquad \dot{\eta}(1) \text{ 任意}.
+\end{equation}
+计算一阶变分 $\delta\mathcal{J} = \left.\frac{d}{d\epsilon}\mathcal{J}[x^* + \epsilon\eta]\right|_{\epsilon=0} = 0$：
+\begin{equation}
+\int_0^1 \left( \langle \ddot{x}^*_t, \ddot{\eta}_t \rangle + \alpha \langle \dot{x}^*_t, \dot{\eta}_t \rangle + \gamma \langle S x^*_t, \eta_t \rangle \right) dt + \lambda \langle \dot{x}^*_1, \dot{\eta}_1 \rangle = 0,
+\end{equation}
+其中 $S = (D_h^2)^\top D_h^2$ 为对称半正定光滑矩阵。对加速度项做两次分部积分、速度项做一次分部积分：
+\begin{align}
+\int_0^1 \langle \ddot{x}^*_t, \ddot{\eta}_t \rangle dt &= \Big[\langle \ddot{x}^*_t, \dot{\eta}_t \rangle - \langle x^{*(3)}_t, \eta_t \rangle\Big]_0^1 + \int_0^1 \langle x^{*(4)}_t, \eta_t \rangle dt, \\
+\int_0^1 \langle \dot{x}^*_t, \dot{\eta}_t \rangle dt &= \Big[\langle \dot{x}^*_t, \eta_t \rangle\Big]_0^1 - \int_0^1 \langle \ddot{x}^*_t, \eta_t \rangle dt.
+\end{align}
+代入边界条件 $\eta(0)=\dot{\eta}(0)=\eta(1)=0$，所有 $\eta_0, \dot{\eta}_0, \eta_1$ 边界项消去，整理得：
+\begin{equation}
+\int_0^1 \left\langle x^{*(4)}_t - \alpha \ddot{x}^*_t + \gamma S x^*_t, \, \eta_t \right\rangle dt + \Big\langle \ddot{x}^*_1 + \lambda \dot{x}^*_1, \, \dot{\eta}_1 \Big\rangle = 0.
+\end{equation}
+由变分法基本引理，得：
+\begin{theorem}[Bolza-Sobolev 最优性与非零终端加速度]
+上述泛函的极小值轨线满足 Euler-Lagrange 方程与广义横截性条件：
+\begin{equation}
+\ddot{a}_t = \alpha a_t - \gamma S x_t \quad (\text{当 } \alpha=\gamma=0 \text{ 时 } x^{(4)}_t=0), \qquad a(1) = \ddot{x}_1 = -\lambda \, \dot{x}_1 = -\lambda \, v(1) \neq 0.
+\end{equation}
+\end{theorem}
+
+\subsection{极简情况（$\alpha=\gamma=0$）的闭式解}
+当 $\alpha=\gamma=0$ 时，$x^{(4)}_t=0$ 表明加速度为线性函数 $a(t) = a_0(1-t) + a_1 t$。积分两次得：
+\begin{equation}
+v(t) = v_0 + a_0\left(t - \frac{t^2}{2}\right) + a_1\frac{t^2}{2}, \qquad x(t) = x_0 + v_0 t + a_0\left(\frac{t^2}{2}-\frac{t^3}{6}\right) + a_1\frac{t^3}{6}.
+\end{equation}
+代入 $x(1)=x_1$（令 $\Delta = x_1 - x_0 - v_0$）与 $a_1 = -\lambda v(1)$，得 $2\times 2$ 线性方程组：
+\begin{equation}
+\begin{pmatrix} 2 & 1 \\ \lambda & 2+\lambda \end{pmatrix} \begin{pmatrix} a_0 \\ a_1 \end{pmatrix} = \begin{pmatrix} 6\Delta \\ -2\lambda v_0 \end{pmatrix}
+\implies
+a_0 = \frac{6(2+\lambda)\Delta + 2\lambda v_0}{4+\lambda}, \quad a_1 = \frac{-6\lambda\Delta - 4\lambda v_0}{4+\lambda}.
+\end{equation}
+可见 $\lambda=0$ 时 $a_1=0$，而 $\lambda > 0$ 时 $a_1 \neq 0$，且当 $\lambda \to \infty$ 时极限为 Hermite 两点边值样条（$v(1) \to 0$）。
+
+\subsection{双时间轴高斯过程（GP）初速度先验}
+若在物理轴 $h$ 上独立采样 $v_0(h) \sim \mathcal{N}(0, \sigma_v^2 I)$，等价于向物理执行轴注入白噪声加速度。我们采用沿 $h$ 相关的 RBF 核高斯过程先验：
+\begin{equation}
+v_0 = \sigma_v L_{\text{GP}} \varepsilon, \qquad \varepsilon \sim \mathcal{N}(0, I), \qquad (K_{\text{GP}})_{ij} = \exp\!\left(-\frac{(i-j)^2}{2\ell^2}\right) + 10^{-4}\delta_{ij}, \quad L_{\text{GP}}L_{\text{GP}}^\top = K_{\text{GP}}.
+\end{equation}
+
+\section{速度捷径泄漏定理与 Scheme B 的第一性原理消解}
+
+\begin{proposition}[确定性二阶流的速度捷径泄漏]
+在确定性 Bolza 桥下，对任意流时间 $t \in (0, 1)$，位置-速度对 $(x_t, v_t)$ 对边界 $(x_0, x_1)$ 满足线性关系：
+\begin{equation}
+\begin{pmatrix} x_t \\ v_t \end{pmatrix} = M(t)\begin{pmatrix} x_0 \\ x_1 \end{pmatrix} + N(t) v_0.
+\end{equation}
+其中 $2\times 2$ 块矩阵 $M(t)$ 对几乎所有 $t \in (0,1)$ 满秩可逆。当 $\sigma_v$ 较小时，给定 $(x_t, v_t)$ 可几乎无损反解 $x_1$，从而使条件期望 $\mathbb{E}[x_1 \mid x_t, v_t, c] \approx \mathbb{E}[x_1 \mid x_t, v_t]$ 脱离视觉与语言条件 $c$，表现为训练 loss 极低但闭环变成“盲人策略”。
+\end{proposition}
+
+\begin{theorem}[Scheme B：内点布朗桥速度扩散的无偏消解]
+保持位置轨迹 $x_t$ 严格落在确定性变分流形上，仅在速度通道注入 GP 相关内点布朗桥噪声：
+\begin{equation}
+\tilde{v}_t = v_t^{\text{VTV}} + \sigma_{\text{stoch}}\sqrt{t(1-t)}\,\varepsilon_{\text{GP}}, \qquad \varepsilon_{\text{GP}} \sim \mathcal{N}(0, K_{\text{GP}}).
+\end{equation}
+该构造同时满足：
+\begin{enumerate}
+    \item \textbf{边界测度精确不变：} $t \in \{0, 1\}$ 时 $\sqrt{t(1-t)} = 0$，初速度分布与终端横截性完全不受破坏；
+    \item \textbf{反解捷径彻底阻断：} $\varepsilon_{\text{GP}}$ 引入正交于 $(x_0, x_1)$ 的随机潜变量，使 $(x_t, \tilde{v}_t) \mapsto x_1$ 不可逆，迫使策略最大化互信息 $I(x_1; c \mid x_t, \tilde{v}_t)$；
+    \item \textbf{变分漂移无偏性：} $\mathbb{E}[\tilde{v}_t \mid x_0, v_0, x_1] = v_t^{\text{VTV}}$，无需任何破坏特征分布的 \texttt{v\_t-Dropout}。
+\end{enumerate}
+\end{theorem}
+
+\section{$x_1$-重参数化与尺度不变滚动变分重锚定}
+
+直接预测加速度 $a_t$ 会经双重积分 $\iint \epsilon_a dt^2$ 放大 $t \approx 0$ 处误差。改为由网络预测终点 $\hat{x}_1(x_t, \tilde{v}_t, t, c)$，并在推理剩余区间 $[t, 1]$（长度 $\tau = 1 - t$）上实时重解 Bolza 问题。做无量纲时间替换 $u = (s-t)/\tau \in [0, 1]$：
+\begin{equation}
+\frac{1}{2}\int_t^1 \|\ddot{x}(s)\|_2^2 \, ds + \frac{\lambda}{2}\|\dot{x}(1)\|_2^2 = \frac{1}{\tau^3}\left( \frac{1}{2}\int_0^1 \|x''(u)\|_2^2 \, du + \frac{\lambda \tau}{2}\|x'(1)\|_2^2 \right).
+\end{equation}
+可见剩余区间上的等效终端权重严格满足尺度不变缩放律 $\lambda_{\text{eff}}(\tau) = \lambda \tau$。配合 $v_0^{\text{eff}} = v(t)\tau$ 与 $\Delta_{\text{rem}} = \hat{x}_1 - x(t) - v(t)\tau$，每步即可给出闭式解析更新 $(\Delta x, \Delta v)$，\textbf{无需 RK2/Heun 双倍前向}（RTX 4090 实测仅增加 $+4.7\%$ 延迟）。
+
+\section{实验规律总结与进一步强化的理论方向}
+
+在 ALOHA Sim 闭环评测（15 episodes）中，Scheme B ($\lambda=2.0, \sigma_{\text{stoch}}=1.0$) 达到 \textbf{40.0\% 成功率}（奖励 \texttt{2.6000}），显著超越 \texttt{ACT}（\texttt{26.7\%}）、\texttt{SmolVLA 1阶}（\texttt{26.7\%}）、\texttt{VQ-BeT}（\texttt{6.7\%}）、\texttt{pi0.5}（\texttt{0.0\%}）与 \texttt{Diffusion}（\texttt{0.0\%}），且 $\lambda=0$ 仅为 \texttt{20.0\%}，直接验证了 Bolza 横截性条件 $a(1)\neq 0$ 的必要性。
+
+结合消融现象，Scheme B 仍有两条清晰的理论强化路径：
+\begin{enumerate}
+    \item \textbf{训练-推理速度协变量偏移消除：} $\sigma_{\text{stoch}}=1.0$ 抗捷径强（成功率 \texttt{40.0\%}），而 $\sigma_{\text{stoch}}=0.35$ 奖励更高（\texttt{2.6667}），反映出训练期在 $t=0.5$ 存在 $\mathcal{O}(\sigma_{\text{stoch}}^2/4)$ 的速度方差偏移。通过匹配信噪比的甜点调度（$\sigma_{\text{stoch}}\approx 0.7$）或训练期混合干净速度一致性正则可对齐测度；
+    \item \textbf{训练-推理同分布的物理边界先验均值：} 仅在推理期直接叠加残余速度会引发非训练分布的阶跃跳变（OOD）。必须在训练期同步以余弦衰减窗注入带噪历史前缀作为 $v_0$ 的先验均值 $\mu_{\text{phys}}(h)$，使块间连续性与块内变分平滑性在同一个高斯过程边值分布下统一。
+\end{enumerate}
+
+\end{document}
