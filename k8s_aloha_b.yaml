@@ -1,0 +1,66 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vtvfm-k8s-aloha-b
+  namespace: hjiang16
+  labels:
+    requested-by: hjiang16
+    task: vtvfm-vla
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        requested-by: hjiang16
+        task: vtvfm-vla
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        nvidia.com/gpu.product: NVIDIA-A40
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values:
+                - gu08.sciclone.wm.edu
+                - gu14.sciclone.wm.edu
+                - gu08
+                - gu14
+      securityContext:
+        runAsUser: 272837
+        runAsGroup: 50040
+        fsGroup: 50040
+      containers:
+      - name: python
+        image: pytorch/pytorch:2.2.2-cuda11.8-cudnn8-devel
+        imagePullPolicy: IfNotPresent
+        command: ["/bin/bash", "/data10/vtvfm_vla/k8s_run.sh"]
+        args: ["python", "gulf_aloha_rollout.py", "--mode", "scheme_b", "--steps", "3000", "--batch_size", "16", "--out_json", "/data10/vtvfm_vla/res_k8s_aloha_scheme_b.json"]
+        workingDir: /data10/vtvfm_vla
+        securityContext:
+          allowPrivilegeEscalation: false
+        resources:
+          requests:
+            cpu: "6"
+            memory: 60Gi
+            nvidia.com/gpu: "1"
+          limits:
+            cpu: "6"
+            memory: 60Gi
+            nvidia.com/gpu: "1"
+        volumeMounts:
+        - name: data10
+          mountPath: /data10
+        - name: dshm
+          mountPath: /dev/shm
+      volumes:
+      - name: data10
+        nfs:
+          server: 128.239.56.30
+          path: /sciclone/data10/hjiang16
+      - name: dshm
+        emptyDir:
+          medium: Memory

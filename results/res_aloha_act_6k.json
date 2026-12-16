@@ -1,0 +1,14 @@
+{
+  "policy": "act",
+  "steps": 6000,
+  "static": {
+    "arm_mse": 0.13751976226922125,
+    "grip_mse": 0.13010375922021922,
+    "arm_d2": 0.0001416510455101161
+  },
+  "closed_loop_aloha": {
+    "mean_max_reward": 1.2,
+    "success_rate": 0.06666666666666667,
+    "n_episodes": 15
+  }
+}

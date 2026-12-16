@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.log
+*.out
+*.err
+.venv/
+.cache/
+lerobot/.git/
+lerobot/tests/
+res_*.json
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+!results/*.json

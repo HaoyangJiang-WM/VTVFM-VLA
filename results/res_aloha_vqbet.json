@@ -1,0 +1,14 @@
+{
+  "policy": "vqbet",
+  "steps": 3000,
+  "static": {
+    "arm_mse": 0.03839638351928443,
+    "grip_mse": 0.17237754272355232,
+    "arm_d2": 0.006908605239004828
+  },
+  "closed_loop_aloha": {
+    "mean_max_reward": 1.8666666666666667,
+    "success_rate": 0.06666666666666667,
+    "n_episodes": 15
+  }
+}
