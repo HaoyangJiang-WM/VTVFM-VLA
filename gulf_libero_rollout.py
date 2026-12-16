@@ -95,6 +95,7 @@ def eval_static_and_best8(policy, val_loader, tokenizer, stats, device, k_sample
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["baseline", "scheme_a", "scheme_b"], required=True)
+    parser.add_argument("--lam", type=float, default=0.0)
     parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--batch_size", type=int, default=16)
     parser.add_argument("--out_json", type=str, required=True)
@@ -143,6 +144,7 @@ def main():
         cfg_kwargs = dict(
             use_vtv_fm=True,
             vtv_sigma_v=0.5,
+            vtv_lambda=args.lam,
             vtv_gp_lengthscale=3.0,
             vtv_first_order_dims=(6,),
             vtv_v_dropout=0.0,

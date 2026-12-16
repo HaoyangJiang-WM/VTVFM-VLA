@@ -192,12 +192,15 @@ def main():
     parser.add_argument("--num_steps_eval", type=int, default=5)
     parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--batch_size", type=int, default=16)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--gp_lengthscale", type=float, default=5.0)
+    parser.add_argument("--no_hybrid", action="store_true")
     parser.add_argument("--out_json", type=str, required=True)
     parser.add_argument("--save_gif", type=str, default=None)
     args = parser.parse_args()
 
     device = torch.device("cuda")
-    torch.manual_seed(42)
+    torch.manual_seed(args.seed)
 
     chunk_size = 50
     meta = LeRobotDatasetMetadata("lerobot/aloha_sim_transfer_cube_human")
@@ -239,8 +242,8 @@ def main():
             use_vtv_fm=True,
             vtv_sigma_v=args.sigma_v,
             vtv_lambda=args.lam,
-            vtv_gp_lengthscale=5.0,
-            vtv_first_order_dims=(6, 13),
+            vtv_gp_lengthscale=args.gp_lengthscale,
+            vtv_first_order_dims=() if args.no_hybrid else (6, 13),
             vtv_v_dropout=0.0,
             vtv_pred_type="x1",
             vtv_bridge_mode="vtv_stochastic",
