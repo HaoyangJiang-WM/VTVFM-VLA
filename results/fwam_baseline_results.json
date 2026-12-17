@@ -1,0 +1,77 @@
+{
+  "mode": "baseline",
+  "train_steps": 600,
+  "final_loss": 0.03614735034643672,
+  "evals": [
+    {
+      "suite": "libero_10",
+      "N": 2,
+      "success_rate": 1.0,
+      "successes": 25,
+      "episodes": 25,
+      "arm_d2": 0.0006902781710959971,
+      "per_task": {
+        "0": {
+          "task": "put both the alphabet soup and the tomato sauce in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "1": {
+          "task": "put both the cream cheese box and the butter in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "2": {
+          "task": "turn on the stove and put the moka pot on it",
+          "success": 5,
+          "trials": 5
+        },
+        "3": {
+          "task": "put the black bowl in the bottom drawer of the cabinet and close it",
+          "success": 5,
+          "trials": 5
+        },
+        "4": {
+          "task": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+          "success": 5,
+          "trials": 5
+        }
+      }
+    },
+    {
+      "suite": "libero_10",
+      "N": 5,
+      "success_rate": 1.0,
+      "successes": 25,
+      "episodes": 25,
+      "arm_d2": 0.0008483708754647523,
+      "per_task": {
+        "0": {
+          "task": "put both the alphabet soup and the tomato sauce in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "1": {
+          "task": "put both the cream cheese box and the butter in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "2": {
+          "task": "turn on the stove and put the moka pot on it",
+          "success": 5,
+          "trials": 5
+        },
+        "3": {
+          "task": "put the black bowl in the bottom drawer of the cabinet and close it",
+          "success": 5,
+          "trials": 5
+        },
+        "4": {
+          "task": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+          "success": 5,
+          "trials": 5
+        }
+      }
+    }
+  ]
+}

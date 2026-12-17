@@ -1,0 +1,77 @@
+{
+  "mode": "baseline",
+  "train_steps": 600,
+  "final_loss": null,
+  "evals": [
+    {
+      "suite": "libero_10",
+      "N": 1,
+      "success_rate": 0.84,
+      "successes": 21,
+      "episodes": 25,
+      "arm_d2": 0.00348073847591877,
+      "per_task": {
+        "5": {
+          "task": "pick up the book and place it in the back compartment of the caddy",
+          "success": 5,
+          "trials": 5
+        },
+        "6": {
+          "task": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+          "success": 5,
+          "trials": 5
+        },
+        "7": {
+          "task": "put both the alphabet soup and the cream cheese box in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "8": {
+          "task": "put both moka pots on the stove",
+          "success": 1,
+          "trials": 5
+        },
+        "9": {
+          "task": "put the yellow and white mug in the microwave and close it",
+          "success": 5,
+          "trials": 5
+        }
+      }
+    },
+    {
+      "suite": "libero_10",
+      "N": 2,
+      "success_rate": 0.76,
+      "successes": 19,
+      "episodes": 25,
+      "arm_d2": 0.0010506024223286658,
+      "per_task": {
+        "5": {
+          "task": "pick up the book and place it in the back compartment of the caddy",
+          "success": 5,
+          "trials": 5
+        },
+        "6": {
+          "task": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+          "success": 4,
+          "trials": 5
+        },
+        "7": {
+          "task": "put both the alphabet soup and the cream cheese box in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "8": {
+          "task": "put both moka pots on the stove",
+          "success": 0,
+          "trials": 5
+        },
+        "9": {
+          "task": "put the yellow and white mug in the microwave and close it",
+          "success": 5,
+          "trials": 5
+        }
+      }
+    }
+  ]
+}
