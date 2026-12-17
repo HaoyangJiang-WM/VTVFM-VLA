@@ -1,0 +1,127 @@
+{
+  "mode": "scheme_b",
+  "train_steps": 1800,
+  "final_loss": 0.006203798363858368,
+  "evals": [
+    {
+      "suite": "libero_10",
+      "N": 1,
+      "success_rate": 0.9,
+      "successes": 45,
+      "episodes": 50,
+      "arm_d2": 0.0017415786720812322,
+      "per_task": {
+        "0": {
+          "task": "put both the alphabet soup and the tomato sauce in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "1": {
+          "task": "put both the cream cheese box and the butter in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "2": {
+          "task": "turn on the stove and put the moka pot on it",
+          "success": 5,
+          "trials": 5
+        },
+        "3": {
+          "task": "put the black bowl in the bottom drawer of the cabinet and close it",
+          "success": 4,
+          "trials": 5
+        },
+        "4": {
+          "task": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+          "success": 4,
+          "trials": 5
+        },
+        "5": {
+          "task": "pick up the book and place it in the back compartment of the caddy",
+          "success": 5,
+          "trials": 5
+        },
+        "6": {
+          "task": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+          "success": 4,
+          "trials": 5
+        },
+        "7": {
+          "task": "put both the alphabet soup and the cream cheese box in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "8": {
+          "task": "put both moka pots on the stove",
+          "success": 3,
+          "trials": 5
+        },
+        "9": {
+          "task": "put the yellow and white mug in the microwave and close it",
+          "success": 5,
+          "trials": 5
+        }
+      }
+    },
+    {
+      "suite": "libero_10",
+      "N": 2,
+      "success_rate": 0.9,
+      "successes": 45,
+      "episodes": 50,
+      "arm_d2": 0.0009780614322517068,
+      "per_task": {
+        "0": {
+          "task": "put both the alphabet soup and the tomato sauce in the basket",
+          "success": 4,
+          "trials": 5
+        },
+        "1": {
+          "task": "put both the cream cheese box and the butter in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "2": {
+          "task": "turn on the stove and put the moka pot on it",
+          "success": 5,
+          "trials": 5
+        },
+        "3": {
+          "task": "put the black bowl in the bottom drawer of the cabinet and close it",
+          "success": 5,
+          "trials": 5
+        },
+        "4": {
+          "task": "put the white mug on the left plate and put the yellow and white mug on the right plate",
+          "success": 5,
+          "trials": 5
+        },
+        "5": {
+          "task": "pick up the book and place it in the back compartment of the caddy",
+          "success": 5,
+          "trials": 5
+        },
+        "6": {
+          "task": "put the white mug on the plate and put the chocolate pudding to the right of the plate",
+          "success": 5,
+          "trials": 5
+        },
+        "7": {
+          "task": "put both the alphabet soup and the cream cheese box in the basket",
+          "success": 5,
+          "trials": 5
+        },
+        "8": {
+          "task": "put both moka pots on the stove",
+          "success": 1,
+          "trials": 5
+        },
+        "9": {
+          "task": "put the yellow and white mug in the microwave and close it",
+          "success": 5,
+          "trials": 5
+        }
+      }
+    }
+  ]
+}
