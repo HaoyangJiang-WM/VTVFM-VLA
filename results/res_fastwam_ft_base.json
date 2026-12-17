@@ -1,0 +1,9 @@
+{
+  "policy": "fastwam",
+  "mode": "baseline",
+  "steps": 1500,
+  "closed_loop_libero_spatial": {
+    "success_rate": 0.0,
+    "n_episodes": 20
+  }
+}

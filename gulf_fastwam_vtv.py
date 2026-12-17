@@ -85,7 +85,7 @@ def attach_vtv_to_fastwam(policy: FastWAMPolicy, lam: float = 2.0, stoch_sigma: 
         return out
 
     ae.pre_dit = hooked_pre_dit
-    bridge = SpatioTemporalVariationalBridge(horizon=16, sigma_v=0.25, gp_lengthscale=2.0, alpha=0.0, gamma=0.0, lam=lam)
+    bridge = SpatioTemporalVariationalBridge(horizon=32, sigma_v=0.25, gp_lengthscale=2.0, alpha=0.0, gamma=0.0, lam=lam)
     return bridge
 
 
@@ -150,7 +150,7 @@ def vtv_fastwam_predict(policy: FastWAMPolicy, bridge: SpatioTemporalVariational
     video_seq_len = int(video_pre["tokens"].shape[1])
     attention_mask = m._build_mot_attention_mask(
         video_seq_len=video_seq_len,
-        action_seq_len=16,
+        action_seq_len=32,
         video_tokens_per_frame=int(video_pre["meta"]["tokens_per_frame"]),
         device=video_pre["tokens"].device,
     )
@@ -164,7 +164,7 @@ def vtv_fastwam_predict(policy: FastWAMPolicy, bridge: SpatioTemporalVariational
     action_kv = m.mot.prepare_action_kv_context(video_kv_cache, video_pre["freqs"])
 
     device = first_frame_latents.device
-    x = torch.randn((1, 16, 7), device=device, dtype=torch.float32)
+    x = torch.randn((1, 32, 7), device=device, dtype=torch.float32)
     v = bridge.sample_v0(x.shape, device, dtype=torch.float32)
     v[:, :, 6] = 0.0
 
@@ -271,34 +271,32 @@ def main():
     spatial_langs = set(ts.get_task(i).language for i in range(ts.n_tasks))
     spatial_task_ids = {i for i, t in enumerate(tasks_list) if t in spatial_langs}
 
-    delta_timestamps = {"action": [i / meta.fps for i in range(16)]}
+    delta_timestamps = {"action": [i / meta.fps for i in range(32)]}
     dataset = LeRobotDataset("HuggingFaceVLA/libero", delta_timestamps=delta_timestamps)
     t_arr = np.asarray(dataset.hf_dataset.data.column("task_index").to_numpy())
     spatial_indices = np.where(np.isin(t_arr, list(spatial_task_ids)))[0].tolist()
     train_loader = DataLoader(Subset(dataset, spatial_indices), batch_size=args.batch_size, shuffle=True, drop_last=True, num_workers=2)
 
-    cfg = FastWAMConfig(
-        action_horizon=16,
-        n_action_steps=16,
-        num_inference_steps=5,
-        freeze_video_expert=True,
-        base_model_id=None,
-        input_features={
-            "observation.images.image": PolicyFeature(type=FeatureType.VISUAL, shape=(3, 224, 224)),
-            "observation.images.image2": PolicyFeature(type=FeatureType.VISUAL, shape=(3, 224, 224)),
-            "observation.state": PolicyFeature(type=FeatureType.STATE, shape=(8,)),
-        },
-        output_features={
-            "action": PolicyFeature(type=FeatureType.ACTION, shape=(7,)),
-        },
-        device="cuda",
-    )
-    cfg.loss["lambda_video"] = 0.0
-    policy = FastWAMPolicy(cfg).to(device)
+    policy = FastWAMPolicy.from_pretrained("lerobot/fastwam_base").to(device=device, dtype=torch.bfloat16)
+    policy.model.torch_dtype = torch.bfloat16
+    policy.config.num_inference_steps = 5
+    policy.config.freeze_video_expert = True
+    policy.config.loss["lambda_video"] = 0.0
+    policy.model.loss_lambda_video = 0.0
+    for p in policy.model.video_expert.parameters():
+        p.requires_grad = False
+    # Freeze lower 20 blocks of action_expert so AdamW states fit comfortably inside 44GB A40 VRAM
+    ae = policy.model.action_expert
+    if hasattr(ae, "use_gradient_checkpointing"):
+        ae.use_gradient_checkpointing = True
+    if hasattr(ae, "blocks") and len(ae.blocks) > 20:
+        for blk in ae.blocks[:20]:
+            for p in blk.parameters():
+                p.requires_grad = False
     bridge = attach_vtv_to_fastwam(policy) if args.mode == "vtv_scheme_b" else None
 
     trainable = [p for p in policy.parameters() if p.requires_grad]
-    optimizer = torch.optim.AdamW(trainable, lr=1e-4, weight_decay=1e-4)
+    optimizer = torch.optim.SGD(trainable, lr=5e-4, momentum=0.0)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.steps, eta_min=1e-5)
 
     train_iter = iter(train_loader)
