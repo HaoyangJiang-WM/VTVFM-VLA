@@ -231,8 +231,10 @@ def infer_action_vtv(
     num_inference_steps: int,
     sigma_shift: float = 1.0,
     seed: int = 42,
+    infer_sigma_v: float = 0.05,
+    v0_warm: torch.Tensor | None = None,
 ):
-    """Unified inference for baseline (1st-order Euler) and scheme_b (2nd-order Heun + 1st-order gripper)."""
+    """Unified inference for baseline (1st-order Euler) and scheme_b (2nd-order Bolza x1 + 1st-order gripper)."""
     model.eval()
     with torch.no_grad():
         vk, vv, ctx, ctx_mask, action_attn_mask = compute_video_cache_batch(
@@ -265,7 +267,9 @@ def infer_action_vtv(
             return x[0].detach().float().cpu()
 
         # Scheme B with x1 prediction + analytical Bolza re-anchoring: t goes from 0 -> 1 (sigma = 1 - t)
-        v = bridge.sample_v0(x.shape, x.device, dtype=x.dtype)
+        v = bridge.sample_v0(x.shape, x.device, dtype=x.dtype) * (infer_sigma_v / max(1e-6, bridge.sigma_v))
+        if v0_warm is not None:
+            v[:, :, :6] = v[:, :, :6] + v0_warm.to(device=x.device, dtype=x.dtype)
         v[:, :, 6] = 0.0  # 1st-order gripper
         dt = 1.0 / float(num_inference_steps)
         for k in range(num_inference_steps):
@@ -312,6 +316,8 @@ def eval_libero_closed_loop(
     num_inference_steps: int,
     replan_steps: int = 10,
     seed: int = 42,
+    infer_sigma_v: float = 0.05,
+    warm_start_gain: float = 0.3,
 ):
     bench_dict = benchmark.get_benchmark_dict()
     task_suite = bench_dict[suite_name]()
@@ -338,6 +344,7 @@ def eval_libero_closed_loop(
             obs = env.set_init_state(init_states[trial % len(init_states)])
             action_plan = collections.deque()
             exec_arms = []
+            prev_raw_act = None
             t_step = 0
             done = False
 
@@ -364,6 +371,14 @@ def eval_libero_closed_loop(
                         device=model.device, dtype=model.torch_dtype
                     )
 
+                    v0_warm = None
+                    if mode == "scheme_b" and warm_start_gain > 0.0 and prev_raw_act is not None:
+                        # Residual normalized velocity from previous chunk's unexecuted tail
+                        tail = prev_raw_act[replan_steps:, :6]  # [22, 6]
+                        v_res = torch.zeros((1, 32, 6), dtype=torch.float32)
+                        v_res[:, : tail.shape[0], :] = (tail - tail[0:1, :]) * warm_start_gain
+                        v0_warm = v_res
+
                     raw_act = infer_action_vtv(
                         model=model,
                         mode=mode,
@@ -374,7 +389,10 @@ def eval_libero_closed_loop(
                         context_mask=ctx_mask,
                         num_inference_steps=num_inference_steps,
                         seed=42 + trial,
+                        infer_sigma_v=infer_sigma_v,
+                        v0_warm=v0_warm,
                     )
+                    prev_raw_act = raw_act.clone()
                     denorm = act_norm.backward(raw_act.unsqueeze(0))[0].numpy()
                     denorm[..., -1] = denorm[..., -1] * 2.0 - 1.0
                     denorm = invert_gripper_action(denorm)
@@ -425,6 +443,8 @@ def main():
     parser.add_argument("--save_json", type=str, required=True)
     parser.add_argument("--save_ckpt", type=str, default="")
     parser.add_argument("--load_ckpt", type=str, default="")
+    parser.add_argument("--infer_sigma_v", type=float, default=0.05)
+    parser.add_argument("--warm_start_gain", type=float, default=0.3)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -487,6 +507,9 @@ def main():
         print(f"Loaded finetuned checkpoint from {args.load_ckpt}", flush=True)
     else:
         optimizer = torch.optim.AdamW(trainable_params, lr=args.lr, weight_decay=1e-2, betas=(0.9, 0.95))
+        lr_scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=max(1, args.train_steps), eta_min=args.lr * 0.1
+        )
 
         loader = torch.utils.data.DataLoader(
             ds, batch_size=args.batch_size, shuffle=True, num_workers=4, pin_memory=True, drop_last=True
@@ -584,6 +607,7 @@ def main():
 
             torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
             optimizer.step()
+            lr_scheduler.step()
             losses.append(step_loss)
             if step % 50 == 0 or step == 1:
                 print(f"[Step {step}/{args.train_steps}] loss={np.mean(losses[-20:]):.5f} elapsed={time.time()-t0:.1f}s", flush=True)
@@ -615,6 +639,9 @@ def main():
             task_ids=task_ids,
             num_trials=args.num_trials,
             num_inference_steps=n_steps,
+            seed=args.seed,
+            infer_sigma_v=args.infer_sigma_v,
+            warm_start_gain=args.warm_start_gain,
         )
         results["evals"].append(res)
         print(f"=== SUMMARY mode={args.mode} N={n_steps}: SR={res['success_rate']*100:.1f}% ({res['successes']}/{res['episodes']}), arm_d2={res['arm_d2']:.6f} ===", flush=True)
