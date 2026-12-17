@@ -1,0 +1,9 @@
+{
+  "policy": "fastwam",
+  "mode": "vtv_scheme_b",
+  "steps": 1000,
+  "closed_loop_libero_spatial": {
+    "success_rate": 0.0,
+    "n_episodes": 20
+  }
+}

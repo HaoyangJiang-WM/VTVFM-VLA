@@ -52,16 +52,19 @@ See [THEORY.md](THEORY.md) (English) and [VTVFM_VLA_Theory_CN.pdf](VTVFM_VLA_The
 | Bolza $\lambda=5.0$ | 2.5333 | **40.0%** | **0.00143** | Sweet spot $\lambda \in [2, 5]$ |
 | Bolza $\lambda=10.0$ | 2.3333 | 26.7% | **0.00128** | Too stiff ($v(1)\to 0$) |
 
-### 4. LIBERO Few-Step Trajectory Quality (3,000 steps)
+### 4. LIBERO Few-Step Trajectory Quality (3,000 steps) & LIBERO-Spatial Closed-Loop (4,000 steps, 20 episodes)
 
-| Method | `N=2` (`arm_mse` / `best8` / `arm_d2`) | `N=5` (`arm_mse` / `best8` / `arm_d2`) | `N=10` (`arm_mse` / `best8` / `arm_d2`) |
-|---|---|---|---|
-| **Baseline (1st-Order)** | 0.2982 / 0.2802 / 0.01344 | 0.2947 / 0.2642 / 0.01335 | 0.2993 / 0.2622 / 0.01910 |
-| **Scheme A** | **0.2824** / **0.2486** / **0.00401 (-70%)** | 0.2966 / **0.2387** / **0.00738** | **0.2962** / **0.2396** / **0.01387** |
-| **Scheme B ($\lambda=0$)** | 0.2859 / 0.2768 / **0.00452 (-66%)** | 0.2970 / 0.2816 / 0.01385 | 0.3002 / 0.2859 / 0.01849 |
-| **Scheme B ($\lambda=2.0$)** | 0.3025 / 0.2917 / **0.00519 (-61%)** | 0.3131 / 0.2955 / 0.01355 | 0.3163 / 0.3003 / **0.01540** |
+| Method | `N=2` (`arm_mse` / `best8` / `arm_d2`) | `N=5` (`arm_mse` / `best8` / `arm_d2`) | `N=10` (`arm_mse` / `best8` / `arm_d2`) | LIBERO-Spatial Closed-Loop |
+|---|---|---|---|---:|
+| **Baseline (1st-Order)** | 0.2982 / 0.2802 / 0.01344 | 0.2947 / 0.2642 / 0.01335 | 0.2993 / 0.2622 / 0.01910 | **75.0% (15/20)** |
+| **Scheme A** | **0.2824** / **0.2486** / **0.00401 (-70%)** | 0.2966 / **0.2387** / **0.00738** | **0.2962** / **0.2396** / **0.01387** | 60.0% (12/20) |
+| **Scheme B ($\lambda=0$)** | 0.2859 / 0.2768 / **0.00452 (-66%)** | 0.2970 / 0.2816 / 0.01385 | 0.3002 / 0.2859 / 0.01849 | — |
+| **Scheme B ($\lambda=2.0$)** | 0.3025 / 0.2917 / **0.00519 (-61%)** | 0.3131 / 0.2955 / 0.01355 | 0.3163 / 0.3003 / **0.01540** | **75.0% (15/20, 6/10 tasks 100%)** |
 
-### 5. Inference Latency (RTX 4090, FP32, `batch_size=1`, `chunk_size=50`)
+### 5. Cross-Architecture Integration: FastWAM (5B Wan2.2 World-Action Model)
+- Successfully integrated 2nd-order VTV-FM Scheme B into `FastWAM`'s `ActionDiT` (`gulf_fastwam_vtv.py`) within 24.84 GB VRAM on A40 (0.0% closed-loop at 1,000 `bs=2` steps from scratch for both 1st-order and 2nd-order; 2nd-order action loss converged cleanly to `0.0697`).
+
+### 6. Inference Latency (RTX 4090, FP32, `batch_size=1`, `chunk_size=50`)
 - **ACT**: `170.44 ms/chunk`
 - **SmolVLA 1st-Order Baseline (`N=5`)**: `602.79 ms/chunk`
 - **SmolVLA VTV-FM Scheme B (`N=5`)**: `631.21 ms/chunk` (**+4.7%**)
