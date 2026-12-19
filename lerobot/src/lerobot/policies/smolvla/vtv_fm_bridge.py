@@ -52,15 +52,17 @@ class SpatioTemporalVariationalBridge:
         self.Q = eigvecs  # (H, H)
         self.omega = torch.sqrt((alpha + gamma * eigvals).clamp_min(0.0))  # (H,)
 
-    def sample_v0(self, shape, device, dtype=torch.float32) -> torch.Tensor:
+    def sample_gp_noise(self, shape, device, dtype=torch.float32) -> torch.Tensor:
         # shape: (B, H, D) where H <= self.horizon
         B, H, D = shape
         eps = torch.randn(B, H, D, device=device, dtype=torch.float32)
-        if self.sigma_v == 0.0:
-            return torch.zeros_like(eps, dtype=dtype)
         L = self.gp_chol[:H, :H].to(device=device, dtype=torch.float32)
-        v0 = torch.einsum("ij,bjd->bid", L, eps) * self.sigma_v
-        return v0.to(dtype=dtype)
+        return torch.einsum("ij,bjd->bid", L, eps).to(dtype=dtype)
+
+    def sample_v0(self, shape, device, dtype=torch.float32) -> torch.Tensor:
+        if self.sigma_v == 0.0:
+            return torch.zeros(shape, device=device, dtype=dtype)
+        return self.sample_gp_noise(shape, device, dtype=dtype) * self.sigma_v
 
     def interpolate(self, x0: torch.Tensor, v0: torch.Tensor, x1: torch.Tensor, t: torch.Tensor):
         """

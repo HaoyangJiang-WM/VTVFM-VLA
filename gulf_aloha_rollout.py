@@ -14,6 +14,10 @@ from pathlib import Path
 
 os.environ.setdefault("MUJOCO_GL", "egl")
 
+import transformers
+if hasattr(transformers, "PreTrainedModel") and hasattr(transformers.PreTrainedModel, "set_use_kernels"):
+    transformers.PreTrainedModel.set_use_kernels = lambda *args, **kwargs: None
+
 import gymnasium as gym
 import gym_aloha  # noqa: F401
 import numpy as np

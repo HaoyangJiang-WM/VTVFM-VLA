@@ -794,9 +794,7 @@ class VLAFlowMatching(nn.Module):
                 if self.config.vtv_bridge_mode == "vtv_stochastic":
                     # Scheme B: VTV variational drift + interior Brownian-bridge velocity noise
                     t_view = time[:, None, None]
-                    eps_gp = self.vtv_bridge.sample_v0(actions.shape, actions.device, dtype=actions.dtype) / max(
-                        1e-6, self.config.vtv_sigma_v
-                    )
+                    eps_gp = self.vtv_bridge.sample_gp_noise(actions.shape, actions.device, dtype=actions.dtype)
                     v_t = v_t + self.config.vtv_stoch_sigma * torch.sqrt((t_view * (1.0 - t_view)).clamp_min(0.0)) * eps_gp
                 if self.config.vtv_lambda > 0.0 or self.config.vtv_alpha > 0.0 or self.config.vtv_gamma > 0.0:
                     u_t = a_t

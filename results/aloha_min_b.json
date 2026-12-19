@@ -1,0 +1,26 @@
+{
+  "mode": "scheme_b",
+  "lam": 2.0,
+  "stoch_sigma": 0.7,
+  "warm_start": 0.0,
+  "exec_steps": 25,
+  "num_steps_eval": 5,
+  "steps": 3000,
+  "static": {
+    "5": {
+      "arm_mse": 0.12231432844419032,
+      "grip_mse": 0.1521034208126366,
+      "arm_d2": 0.0037985188682796434
+    },
+    "10": {
+      "arm_mse": 0.13156639807857573,
+      "grip_mse": 0.15699359215795994,
+      "arm_d2": 0.007179532898589969
+    }
+  },
+  "closed_loop_aloha": {
+    "mean_max_reward": 2.2666666666666666,
+    "success_rate": 0.13333333333333333,
+    "n_episodes": 15
+  }
+}
