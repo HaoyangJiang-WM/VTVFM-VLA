@@ -1,0 +1,25 @@
+{
+  "mode": "baseline",
+  "train_steps": 1600,
+  "final_loss": 0.0930276647862047,
+  "evals": [
+    {
+      "N": 2,
+      "episodes": 15,
+      "success_rate": 0.0,
+      "successes": 0,
+      "mean_max_reward": 0.0,
+      "arm_d2": 0.0006065019881346109,
+      "boundary_d2": 0.0018771514439845994
+    },
+    {
+      "N": 5,
+      "episodes": 15,
+      "success_rate": 0.0,
+      "successes": 0,
+      "mean_max_reward": 0.0,
+      "arm_d2": 0.00026081166220727725,
+      "boundary_d2": 0.0016103052515421894
+    }
+  ]
+}

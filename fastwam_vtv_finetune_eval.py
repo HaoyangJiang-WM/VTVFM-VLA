@@ -88,7 +88,9 @@ def center_crop_resize_np(img: np.ndarray, width: int, height: int) -> np.ndarra
     return np.array(Image.fromarray(img).resize((width, height), resample=Image.BILINEAR))
 
 
-def build_fastwam_model_and_processor(ckpt_path: str, stats_path: str, device: str = "cuda"):
+def build_fastwam_model_and_processor(
+    ckpt_path: str, stats_path: str, device: str = "cuda", load_text_encoder: bool = True
+):
     for name, fn in [
         ("eval", eval),
         ("max", lambda x: max(x)),
@@ -105,6 +107,7 @@ def build_fastwam_model_and_processor(ckpt_path: str, stats_path: str, device: s
                 f"ckpt={ckpt_path}",
                 "model.skip_dit_load_from_pretrain=true",
                 "model.redirect_common_files=false",
+                f"model.load_text_encoder={str(load_text_encoder).lower()}",
                 f"EVALUATION.dataset_stats_path={stats_path}",
                 "EVALUATION.sigma_shift=1.0",
             ],
