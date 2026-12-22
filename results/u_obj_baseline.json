@@ -1,0 +1,71 @@
+{
+  "suite": "libero_object",
+  "method": "baseline",
+  "steps": 4000,
+  "final_loss": 0.3380149361491203,
+  "evals": [
+    {
+      "N": 1,
+      "success_rate": 0.8,
+      "successes": 16,
+      "episodes": 20,
+      "arm_d2": 0.004349042754620313,
+      "boundary_d2": 0.010948296458805445,
+      "latency_ms": 58.68990565151677,
+      "per_task": {
+        "pick_up_the_alphabet_soup_and_place_it_in_the_basket": 0.0,
+        "pick_up_the_cream_cheese_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_salad_dressing_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_bbq_sauce_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_ketchup_and_place_it_in_the_basket": 0.5,
+        "pick_up_the_tomato_sauce_and_place_it_in_the_basket": 0.5,
+        "pick_up_the_butter_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_milk_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_chocolate_pudding_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_orange_juice_and_place_it_in_the_basket": 1.0
+      }
+    },
+    {
+      "N": 2,
+      "success_rate": 0.95,
+      "successes": 19,
+      "episodes": 20,
+      "arm_d2": 0.005988220474682749,
+      "boundary_d2": 0.014057912005960007,
+      "latency_ms": 81.71999407261181,
+      "per_task": {
+        "pick_up_the_alphabet_soup_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_cream_cheese_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_salad_dressing_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_bbq_sauce_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_ketchup_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_tomato_sauce_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_butter_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_milk_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_chocolate_pudding_and_place_it_in_the_basket": 0.5,
+        "pick_up_the_orange_juice_and_place_it_in_the_basket": 1.0
+      }
+    },
+    {
+      "N": 10,
+      "success_rate": 0.65,
+      "successes": 13,
+      "episodes": 20,
+      "arm_d2": 0.010891246236860752,
+      "boundary_d2": 0.029362753967355992,
+      "latency_ms": 264.86214305804464,
+      "per_task": {
+        "pick_up_the_alphabet_soup_and_place_it_in_the_basket": 0.5,
+        "pick_up_the_cream_cheese_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_salad_dressing_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_bbq_sauce_and_place_it_in_the_basket": 0.0,
+        "pick_up_the_ketchup_and_place_it_in_the_basket": 0.5,
+        "pick_up_the_tomato_sauce_and_place_it_in_the_basket": 0.5,
+        "pick_up_the_butter_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_milk_and_place_it_in_the_basket": 0.0,
+        "pick_up_the_chocolate_pudding_and_place_it_in_the_basket": 1.0,
+        "pick_up_the_orange_juice_and_place_it_in_the_basket": 1.0
+      }
+    }
+  ]
+}

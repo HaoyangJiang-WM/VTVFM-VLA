@@ -1,0 +1,71 @@
+{
+  "suite": "libero_goal",
+  "method": "baseline",
+  "steps": 4000,
+  "final_loss": 0.4735083359479904,
+  "evals": [
+    {
+      "N": 1,
+      "success_rate": 0.65,
+      "successes": 13,
+      "episodes": 20,
+      "arm_d2": 0.006363056786358357,
+      "boundary_d2": 0.014973280225543516,
+      "latency_ms": 60.78368517975349,
+      "per_task": {
+        "open_the_middle_drawer_of_the_cabinet": 1.0,
+        "put_the_bowl_on_the_stove": 1.0,
+        "put_the_wine_bottle_on_top_of_the_cabinet": 1.0,
+        "open_the_top_drawer_and_put_the_bowl_inside": 0.0,
+        "put_the_bowl_on_top_of_the_cabinet": 0.5,
+        "push_the_plate_to_the_front_of_the_stove": 0.5,
+        "put_the_cream_cheese_in_the_bowl": 1.0,
+        "turn_on_the_stove": 1.0,
+        "put_the_bowl_on_the_plate": 0.5,
+        "put_the_wine_bottle_on_the_rack": 0.0
+      }
+    },
+    {
+      "N": 2,
+      "success_rate": 0.7,
+      "successes": 14,
+      "episodes": 20,
+      "arm_d2": 0.008331125252880156,
+      "boundary_d2": 0.018883277041570903,
+      "latency_ms": 83.52860931161396,
+      "per_task": {
+        "open_the_middle_drawer_of_the_cabinet": 0.5,
+        "put_the_bowl_on_the_stove": 1.0,
+        "put_the_wine_bottle_on_top_of_the_cabinet": 1.0,
+        "open_the_top_drawer_and_put_the_bowl_inside": 0.0,
+        "put_the_bowl_on_top_of_the_cabinet": 0.5,
+        "push_the_plate_to_the_front_of_the_stove": 1.0,
+        "put_the_cream_cheese_in_the_bowl": 1.0,
+        "turn_on_the_stove": 0.5,
+        "put_the_bowl_on_the_plate": 1.0,
+        "put_the_wine_bottle_on_the_rack": 0.5
+      }
+    },
+    {
+      "N": 10,
+      "success_rate": 0.8,
+      "successes": 16,
+      "episodes": 20,
+      "arm_d2": 0.012221573502756655,
+      "boundary_d2": 0.031761585350209044,
+      "latency_ms": 270.0576268824751,
+      "per_task": {
+        "open_the_middle_drawer_of_the_cabinet": 1.0,
+        "put_the_bowl_on_the_stove": 1.0,
+        "put_the_wine_bottle_on_top_of_the_cabinet": 1.0,
+        "open_the_top_drawer_and_put_the_bowl_inside": 0.5,
+        "put_the_bowl_on_top_of_the_cabinet": 0.5,
+        "push_the_plate_to_the_front_of_the_stove": 0.5,
+        "put_the_cream_cheese_in_the_bowl": 0.5,
+        "turn_on_the_stove": 1.0,
+        "put_the_bowl_on_the_plate": 1.0,
+        "put_the_wine_bottle_on_the_rack": 1.0
+      }
+    }
+  ]
+}
