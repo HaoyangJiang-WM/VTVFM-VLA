@@ -1,0 +1,24 @@
+{
+  "model": "pi05_base",
+  "mode": "baseline",
+  "steps": 2000,
+  "final_loss": 0.0,
+  "evals": [
+    {
+      "N": 2,
+      "success_rate": 0.0,
+      "successes": 0,
+      "episodes": 15,
+      "mean_max_reward": 1.2666666666666666,
+      "arm_d2": 0.00030437589545423784
+    },
+    {
+      "N": 5,
+      "success_rate": 0.0,
+      "successes": 0,
+      "episodes": 15,
+      "mean_max_reward": 1.5333333333333334,
+      "arm_d2": 0.000641842745244503
+    }
+  ]
+}

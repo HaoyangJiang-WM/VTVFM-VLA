@@ -1,0 +1,21 @@
+{
+  "mode": "baseline",
+  "lam": 2.0,
+  "steps": 4000,
+  "closed_loop_libero_spatial": {
+    "success_rate": 0.65,
+    "n_episodes": 20,
+    "per_task": {
+      "open_the_middle_drawer_of_the_cabinet": 1.0,
+      "put_the_bowl_on_the_stove": 1.0,
+      "put_the_wine_bottle_on_top_of_the_cabinet": 1.0,
+      "open_the_top_drawer_and_put_the_bowl_inside": 0.0,
+      "put_the_bowl_on_top_of_the_cabinet": 0.5,
+      "push_the_plate_to_the_front_of_the_stove": 1.0,
+      "put_the_cream_cheese_in_the_bowl": 0.0,
+      "turn_on_the_stove": 1.0,
+      "put_the_bowl_on_the_plate": 1.0,
+      "put_the_wine_bottle_on_the_rack": 0.0
+    }
+  }
+}
