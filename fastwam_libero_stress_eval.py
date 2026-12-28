@@ -36,6 +36,7 @@ from experiments.libero.libero_utils import (
 )
 
 from vtv_fm_bridge import SpatioTemporalVariationalBridge
+from chunk_guide import ChunkProximalGuide
 from fastwam_vtv_finetune_eval import (
     VTVActionEncoder,
     build_fastwam_model_and_processor,
@@ -59,6 +60,7 @@ def run_stress_eval(
     proprio_noise_std: float,
     infer_sigma_v: float = 0.05,
     warm_start_gain: float = 0.3,
+    guide: ChunkProximalGuide | None = None,
     seed: int = 42,
 ):
     bench_dict = benchmark.get_benchmark_dict()
@@ -146,6 +148,13 @@ def run_stress_eval(
                         infer_sigma_v=infer_sigma_v,
                         v0_warm=v0_warm,
                     )
+                    if guide is not None:
+                        p_tail = None
+                        if prev_raw_act is not None and prev_raw_act.shape[0] > replan_steps:
+                            rem = prev_raw_act[replan_steps:]
+                            pad_len = raw_act.shape[0] - rem.shape[0]
+                            p_tail = torch.cat([rem, rem[-1:].expand(pad_len, -1)], dim=0).unsqueeze(0)
+                        raw_act = guide.guide_x1(raw_act.unsqueeze(0), prev_tail=p_tail)[0]
                     prev_raw_act = raw_act.clone()
                     denorm = act_norm.backward(raw_act.unsqueeze(0))[0].numpy()
                     denorm[..., -1] = denorm[..., -1] * 2.0 - 1.0
@@ -205,6 +214,8 @@ def main():
     parser.add_argument("--ckpt", type=str, required=True)
     parser.add_argument("--save_json", type=str, required=True)
     parser.add_argument("--num_trials", type=int, default=5)
+    parser.add_argument("--use_chunk_guide", action="store_true")
+    parser.add_argument("--guide_blend", type=float, default=0.5)
     args = parser.parse_args()
 
     ckpt_path = hf_hub_download("yuanty/fastwam", "libero_uncond_2cam224.pt")
@@ -253,7 +264,8 @@ def main():
         ("long_openloop_r20_n2", 2, 20, 0.0, 0.0),
         ("obs_noise_n2", 2, 10, 0.15, 0.08),
     ]
-    out = {"mode": args.mode, "ckpt": args.ckpt, "stress_tests": {}}
+    guide = ChunkProximalGuide(horizon=32, smooth_alpha=0.5, anchor_beta=2.0, anchor_len=4, first_order_dims=(6,), blend=args.guide_blend) if args.use_chunk_guide else None
+    out = {"mode": f"{args.mode}_chunk_guide" if args.use_chunk_guide else args.mode, "ckpt": args.ckpt, "stress_tests": {}}
     for name, n_inf, replan, img_n, prop_n in configs:
         print(f"=== Running {name} ===", flush=True)
         res = run_stress_eval(
@@ -269,6 +281,7 @@ def main():
             replan_steps=replan,
             img_noise_std=img_n,
             proprio_noise_std=prop_n,
+            guide=guide,
         )
         out["stress_tests"][name] = res
         print(

@@ -1,0 +1,168 @@
+{
+  "mode": "baseline_chunk_guide",
+  "ckpt": "checkpoints/fwam_baseline_1800.pt",
+  "stress_tests": {
+    "standard_n2": {
+      "replan_steps": 10,
+      "img_noise_std": 0.0,
+      "proprio_noise_std": 0.0,
+      "N": 2,
+      "success_rate": 0.84,
+      "successes": 42,
+      "episodes": 50,
+      "arm_d2": 0.0004971150868467703,
+      "boundary_d2": 0.0019252213064248815,
+      "p99_d2": 0.007267316263169099,
+      "per_task": {
+        "0": {
+          "success": 2,
+          "trials": 5
+        },
+        "1": {
+          "success": 5,
+          "trials": 5
+        },
+        "2": {
+          "success": 5,
+          "trials": 5
+        },
+        "3": {
+          "success": 5,
+          "trials": 5
+        },
+        "4": {
+          "success": 5,
+          "trials": 5
+        },
+        "5": {
+          "success": 5,
+          "trials": 5
+        },
+        "6": {
+          "success": 3,
+          "trials": 5
+        },
+        "7": {
+          "success": 5,
+          "trials": 5
+        },
+        "8": {
+          "success": 2,
+          "trials": 5
+        },
+        "9": {
+          "success": 5,
+          "trials": 5
+        }
+      }
+    },
+    "long_openloop_r20_n2": {
+      "replan_steps": 20,
+      "img_noise_std": 0.0,
+      "proprio_noise_std": 0.0,
+      "N": 2,
+      "success_rate": 0.8,
+      "successes": 40,
+      "episodes": 50,
+      "arm_d2": 0.0005005613543186447,
+      "boundary_d2": 0.003534824721460908,
+      "p99_d2": 0.007667220425792012,
+      "per_task": {
+        "0": {
+          "success": 2,
+          "trials": 5
+        },
+        "1": {
+          "success": 4,
+          "trials": 5
+        },
+        "2": {
+          "success": 4,
+          "trials": 5
+        },
+        "3": {
+          "success": 5,
+          "trials": 5
+        },
+        "4": {
+          "success": 5,
+          "trials": 5
+        },
+        "5": {
+          "success": 4,
+          "trials": 5
+        },
+        "6": {
+          "success": 5,
+          "trials": 5
+        },
+        "7": {
+          "success": 5,
+          "trials": 5
+        },
+        "8": {
+          "success": 2,
+          "trials": 5
+        },
+        "9": {
+          "success": 4,
+          "trials": 5
+        }
+      }
+    },
+    "obs_noise_n2": {
+      "replan_steps": 10,
+      "img_noise_std": 0.15,
+      "proprio_noise_std": 0.08,
+      "N": 2,
+      "success_rate": 0.0,
+      "successes": 0,
+      "episodes": 50,
+      "arm_d2": 0.00038512813732161013,
+      "boundary_d2": 0.00145869828749389,
+      "p99_d2": 0.004534705467522137,
+      "per_task": {
+        "0": {
+          "success": 0,
+          "trials": 5
+        },
+        "1": {
+          "success": 0,
+          "trials": 5
+        },
+        "2": {
+          "success": 0,
+          "trials": 5
+        },
+        "3": {
+          "success": 0,
+          "trials": 5
+        },
+        "4": {
+          "success": 0,
+          "trials": 5
+        },
+        "5": {
+          "success": 0,
+          "trials": 5
+        },
+        "6": {
+          "success": 0,
+          "trials": 5
+        },
+        "7": {
+          "success": 0,
+          "trials": 5
+        },
+        "8": {
+          "success": 0,
+          "trials": 5
+        },
+        "9": {
+          "success": 0,
+          "trials": 5
+        }
+      }
+    }
+  }
+}
