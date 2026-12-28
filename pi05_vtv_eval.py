@@ -28,6 +28,7 @@ from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetad
 from lerobot.policies.pi05.modeling_pi05 import PI05Policy, make_att_2d_masks
 
 from minimal_vtv_fm import MinimalVTVFM, VelocityInjectLinear
+from chunk_guide import ChunkProximalGuide
 
 
 def normalize(x: torch.Tensor, mean: torch.Tensor, std: torch.Tensor) -> torch.Tensor:
@@ -145,6 +146,11 @@ def eval_pi05_aloha(policy, vtv: MinimalVTVFM | None, tokenizer, stats, device, 
     max_rewards, successes, all_d2 = [], [], []
     exec_steps = 25
     max_steps = 400
+    guide = (
+        ChunkProximalGuide(horizon=50, smooth_alpha=0.5, anchor_beta=2.0, anchor_len=4, first_order_dims=(6, 13), blend=0.5)
+        if mode == "chunk_guide"
+        else None
+    )
 
     for ep in range(n_episodes):
         obs, _ = env.reset(seed=2000 + ep)
@@ -152,6 +158,7 @@ def eval_pi05_aloha(policy, vtv: MinimalVTVFM | None, tokenizer, stats, device, 
         t = 0
         done = False
         exec_arms = []
+        prev_tail = None
         while t < max_steps and not done:
             frame_np = obs["pixels"]["top"]
             img = torch.from_numpy(frame_np).permute(2, 0, 1).unsqueeze(0).to(device=device, dtype=torch.float32) / 255.0
@@ -182,12 +189,21 @@ def eval_pi05_aloha(policy, vtv: MinimalVTVFM | None, tokenizer, stats, device, 
             gen = torch.Generator(device="cpu").manual_seed(2000 + ep + t)
             x = torch.randn((1, pi05_model.config.chunk_size, 32), generator=gen, dtype=torch.float32).to(device)
             dt = 1.0 / float(num_steps)
-            if mode == "baseline":
+            if mode in ("baseline", "chunk_guide"):
                 for k in range(num_steps):
                     t_cur = 1.0 - k * dt
                     ts = torch.tensor([t_cur], device=device, dtype=torch.float32)
                     u_pred = pi05_denoise_with_cache(pi05_model, prefix_pad_masks, past_kv, x, ts)
+                    if guide is not None and t_cur > 1e-4:
+                        x1_hat = x[:, :, :14] - t_cur * u_pred[:, :, :14]
+                        x1_g = guide.guide_x1(x1_hat, prev_tail=prev_tail)
+                        u_pred = u_pred.clone()
+                        u_pred[:, :, :14] = (x[:, :, :14] - x1_g) / t_cur
                     x = x - dt * u_pred
+                if guide is not None and x.shape[1] > exec_steps:
+                    rem = x[:, exec_steps:, :14]
+                    pad_len = x.shape[1] - rem.shape[1]
+                    prev_tail = torch.cat([rem, rem[:, -1:, :].expand(-1, pad_len, -1)], dim=1)
             else:
                 v = vtv.sample_v0(x.shape, device, dtype=torch.float32)
                 for k in range(num_steps):
@@ -227,7 +243,7 @@ def eval_pi05_aloha(policy, vtv: MinimalVTVFM | None, tokenizer, stats, device, 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["baseline", "scheme_b"], required=True)
+    parser.add_argument("--mode", choices=["baseline", "chunk_guide", "scheme_b"], required=True)
     parser.add_argument("--steps", type=int, default=2000)
     parser.add_argument("--batch_size", type=int, default=2)
     parser.add_argument("--grad_accum", type=int, default=4)
@@ -237,6 +253,7 @@ def main():
     parser.add_argument("--out_json", type=str, required=True)
     parser.add_argument("--save_ckpt", type=str, default="")
     parser.add_argument("--load_ckpt", type=str, default="")
+    parser.add_argument("--init_ckpt", type=str, default="")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -293,6 +310,10 @@ def main():
         missing, unexpected = policy.load_state_dict(ckpt, strict=False)
         print(f"Loaded checkpoint from {args.load_ckpt} (missing={len(missing)}, unexpected={len(unexpected)})", flush=True)
     else:
+        if args.init_ckpt and os.path.exists(args.init_ckpt):
+            ckpt = torch.load(args.init_ckpt, map_location=device, weights_only=True)
+            policy.load_state_dict(ckpt, strict=False)
+            print(f"Initialized weights from {args.init_ckpt} for continued training", flush=True)
         data_iter = iter(train_loader)
         t0 = time.time()
         policy.train()

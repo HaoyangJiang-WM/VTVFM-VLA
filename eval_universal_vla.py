@@ -30,6 +30,7 @@ from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
 
 from chunk_guide import ChunkProximalGuide, sample_actions_with_guide
 from shortcut_fm import attach_shortcut_to_smolvla, sample_actions_shortcut, shortcut_smolvla_loss
+from taylor2_fm import attach_taylor2_to_smolvla, sample_actions_taylor2, taylor2_smolvla_loss
 
 
 def normalize(x: torch.Tensor, mean: torch.Tensor, std: torch.Tensor) -> torch.Tensor:
@@ -116,6 +117,18 @@ def predict_chunk(policy, batch, method: str, num_steps: int, guide: ChunkProxim
     if method == "shortcut":
         return sample_actions_shortcut(
             policy.model, images, img_masks, lang_tokens, lang_masks, state, num_steps=num_steps
+        )
+    elif method == "shortcut_guide":
+        return sample_actions_shortcut(
+            policy.model, images, img_masks, lang_tokens, lang_masks, state, num_steps=num_steps, guide=guide, prev_tail=prev_tail
+        )
+    elif method == "taylor2":
+        return sample_actions_taylor2(
+            policy.model, images, img_masks, lang_tokens, lang_masks, state, num_steps=num_steps
+        )
+    elif method == "taylor2_guide":
+        return sample_actions_taylor2(
+            policy.model, images, img_masks, lang_tokens, lang_masks, state, num_steps=num_steps, guide=guide, prev_tail=prev_tail
         )
     elif method == "chunk_guide":
         return sample_actions_with_guide(
@@ -327,7 +340,7 @@ def eval_libero(policy, suite_name: str, tokenizer, stats, device, method: str, 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--suite", choices=["aloha", "libero_goal", "libero_object", "libero_spatial"], required=True)
-    parser.add_argument("--method", choices=["baseline", "chunk_guide", "shortcut"], required=True)
+    parser.add_argument("--method", choices=["baseline", "chunk_guide", "shortcut", "shortcut_guide", "taylor2", "taylor2_guide"], required=True)
     parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--batch_size", type=int, default=16)
     parser.add_argument("--lr", type=float, default=3e-4)
@@ -392,8 +405,10 @@ def main():
         output_features=out_feats,
     )
     policy = SmolVLAPolicy(cfg).to(device)
-    if args.method == "shortcut":
+    if args.method in ("shortcut", "shortcut_guide"):
         attach_shortcut_to_smolvla(policy.model)
+    elif args.method in ("taylor2", "taylor2_guide"):
+        attach_taylor2_to_smolvla(policy.model)
 
     tokenizer = policy.model.vlm_with_expert.processor.tokenizer
     losses = []
@@ -407,6 +422,16 @@ def main():
             ckpt = torch.load(args.init_ckpt, map_location=device, weights_only=True)
             policy.load_state_dict(ckpt, strict=False)
             print(f"Initialized weights from {args.init_ckpt} for fine-tuning/distillation", flush=True)
+        teacher_model = None
+        if args.method in ("shortcut", "shortcut_guide", "taylor2", "taylor2_guide") and args.init_ckpt and os.path.exists(args.init_ckpt):
+            import copy
+            teacher_policy = SmolVLAPolicy(cfg).to(device)
+            teacher_policy.load_state_dict(torch.load(args.init_ckpt, map_location=device, weights_only=True), strict=False)
+            teacher_policy.eval()
+            for p in teacher_policy.parameters():
+                p.requires_grad_(False)
+            teacher_model = teacher_policy.model
+            print("Created frozen 1st-order teacher model for anchored Shortcut distillation.", flush=True)
         trainable = [p for p in policy.parameters() if p.requires_grad]
         opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=1e-2)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.steps, eta_min=args.lr * 0.1)
@@ -423,7 +448,7 @@ def main():
 
             b = prepare_aloha_batch(raw, tokenizer, meta.stats, device) if args.suite == "aloha" else prepare_libero_batch(raw, tasks_list, tokenizer, meta.stats, device)
             opt.zero_grad(set_to_none=True)
-            if args.method == "shortcut":
+            if args.method in ("shortcut", "shortcut_guide"):
                 images, img_masks = policy.prepare_images(b)
                 state = policy.prepare_state(b)
                 loss, info = shortcut_smolvla_loss(
@@ -436,6 +461,21 @@ def main():
                     b["action"],
                     action_is_pad=b.get("action_is_pad"),
                     sc_weight=args.sc_weight,
+                    teacher_model=teacher_model,
+                )
+            elif args.method in ("taylor2", "taylor2_guide"):
+                images, img_masks = policy.prepare_images(b)
+                state = policy.prepare_state(b)
+                loss, info = taylor2_smolvla_loss(
+                    policy.model,
+                    images,
+                    img_masks,
+                    b["observation.language.tokens"],
+                    b["observation.language.attention_mask"],
+                    state,
+                    b["action"],
+                    action_is_pad=b.get("action_is_pad"),
+                    teacher_model=teacher_model,
                 )
             else:
                 loss, _ = policy.forward(b)
@@ -453,7 +493,7 @@ def main():
             print(f"Saved checkpoint to {args.save_ckpt}", flush=True)
 
     guide = None
-    if args.method == "chunk_guide":
+    if args.method in ("chunk_guide", "shortcut_guide", "taylor2_guide"):
         guide = ChunkProximalGuide(
             horizon=chunk_size,
             smooth_alpha=args.smooth_alpha,

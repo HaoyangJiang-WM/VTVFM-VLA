@@ -124,6 +124,7 @@ def shortcut_smolvla_loss(
     actions,
     action_is_pad=None,
     sc_weight: float = 0.5,
+    teacher_model=None,
 ) -> tuple[torch.Tensor, dict]:
     """
     Compute 1st-order FM loss (d=0) + 2-step self-consistency shortcut loss (d -> 2d).
@@ -175,14 +176,40 @@ def shortcut_smolvla_loss(
 
     kv_sc = _slice_past_kv(past_kv, n_fm, B)
     with torch.no_grad():
-        # For d_half == 0.125, can bootstrap from d=0 or d=0.125; bootstrapping from d_half directly
-        # (and d=0 when d_half==0.125) anchors the whole dyadic ladder 0 -> 1/8 -> 1/4 -> 1/2 -> 1
+        # Anchor d_half==0.125 to frozen 1st-order teacher_model (if provided) so N=10 never drifts
         d_teacher = torch.where(d_half <= 0.126, torch.zeros_like(d_half), d_half)
-        u1 = smolvla_denoise_with_step(smolvla_model, prefix_pad_masks[n_fm:], kv_sc, x_t_sc, t_sc, d_teacher)
-        x_mid = x_t_sc - d_half.view(n_sc, 1, 1) * u1
-        u2 = smolvla_denoise_with_step(
-            smolvla_model, prefix_pad_masks[n_fm:], kv_sc, x_mid, t_sc - d_half, d_teacher
-        )
+        if teacher_model is not None:
+            # Compute teacher KV once for n_sc slice when needed
+            t_embs, t_pad, t_att = teacher_model.embed_prefix(
+                [im[n_fm:] for im in images],
+                [mk[n_fm:] for mk in img_masks],
+                lang_tokens[n_fm:],
+                lang_masks[n_fm:],
+                state=state[n_fm:],
+            )
+            _, kv_t = teacher_model.vlm_with_expert.forward(
+                attention_mask=make_att_2d_masks(t_pad, t_att),
+                position_ids=torch.cumsum(t_pad, dim=1) - 1,
+                past_key_values=None,
+                inputs_embeds=[t_embs, None],
+                use_cache=True,
+            )
+            u1_t = smolvla_denoise_with_step(teacher_model, t_pad, kv_t, x_t_sc, t_sc, torch.zeros_like(d_half))
+            u1_s = smolvla_denoise_with_step(smolvla_model, prefix_pad_masks[n_fm:], kv_sc, x_t_sc, t_sc, d_teacher)
+            use_t = (d_half <= 0.126).view(n_sc, 1, 1)
+            u1 = torch.where(use_t, u1_t, u1_s)
+            x_mid = x_t_sc - d_half.view(n_sc, 1, 1) * u1
+            u2_t = smolvla_denoise_with_step(teacher_model, t_pad, kv_t, x_mid, t_sc - d_half, torch.zeros_like(d_half))
+            u2_s = smolvla_denoise_with_step(
+                smolvla_model, prefix_pad_masks[n_fm:], kv_sc, x_mid, t_sc - d_half, d_teacher
+            )
+            u2 = torch.where(use_t, u2_t, u2_s)
+        else:
+            u1 = smolvla_denoise_with_step(smolvla_model, prefix_pad_masks[n_fm:], kv_sc, x_t_sc, t_sc, d_teacher)
+            x_mid = x_t_sc - d_half.view(n_sc, 1, 1) * u1
+            u2 = smolvla_denoise_with_step(
+                smolvla_model, prefix_pad_masks[n_fm:], kv_sc, x_mid, t_sc - d_half, d_teacher
+            )
         u_target_sc = 0.5 * (u1 + u2)
 
     pred_sc = smolvla_denoise_with_step(smolvla_model, prefix_pad_masks[n_fm:], kv_sc, x_t_sc, t_sc, 2.0 * d_half)
@@ -211,8 +238,10 @@ def sample_actions_shortcut(
     state,
     num_steps: int = 2,
     noise: torch.Tensor | None = None,
+    guide=None,
+    prev_tail: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Fast N-step Shortcut-FM inference (N=1, 2, 4, ...)."""
+    """Fast N-step Shortcut-FM inference (N=1, 2, 4, ...) with optional ChunkGuide."""
     bsize = state.shape[0]
     device = state.device
     if noise is None:
@@ -237,7 +266,12 @@ def sample_actions_shortcut(
     d_tensor = torch.full((bsize,), dt, device=device, dtype=torch.float32)
     x_t = noise
     for k in range(num_steps):
-        t_cur = torch.full((bsize,), 1.0 - k * dt, device=device, dtype=torch.float32)
+        t_scalar = 1.0 - k * dt
+        t_cur = torch.full((bsize,), t_scalar, device=device, dtype=torch.float32)
         u_pred = smolvla_denoise_with_step(smolvla_model, prefix_pad_masks, past_kv, x_t, t_cur, d_tensor)
+        if guide is not None and t_scalar > 1e-4:
+            x1_hat = x_t - t_scalar * u_pred
+            x1_guided = guide.guide_x1(x1_hat, prev_tail=prev_tail)
+            u_pred = (x_t - x1_guided) / t_scalar
         x_t = x_t - dt * u_pred
     return x_t
