@@ -1,0 +1,38 @@
+{
+  "suite": "aloha_insertion",
+  "method": "chunk_guide",
+  "steps": 3000,
+  "final_loss": 0.0,
+  "evals": [
+    {
+      "N": 1,
+      "success_rate": 0.0,
+      "successes": 0,
+      "episodes": 15,
+      "mean_max_reward": 0.3333333333333333,
+      "arm_d2": 0.0002757996563256408,
+      "boundary_d2": 0.0008296403611011831,
+      "latency_ms": 80.65871777777527
+    },
+    {
+      "N": 2,
+      "success_rate": 0.0,
+      "successes": 0,
+      "episodes": 15,
+      "mean_max_reward": 1.1333333333333333,
+      "arm_d2": 0.00013426356211615104,
+      "boundary_d2": 0.000513796042518648,
+      "latency_ms": 126.515581666672
+    },
+    {
+      "N": 10,
+      "success_rate": 0.0,
+      "successes": 0,
+      "episodes": 15,
+      "mean_max_reward": 1.4,
+      "arm_d2": 7.835411185321087e-05,
+      "boundary_d2": 0.0003643797414428483,
+      "latency_ms": 753.956466111112
+    }
+  ]
+}

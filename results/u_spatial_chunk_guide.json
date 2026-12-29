@@ -1,0 +1,71 @@
+{
+  "suite": "libero_spatial",
+  "method": "chunk_guide",
+  "steps": 3000,
+  "final_loss": 0.0,
+  "evals": [
+    {
+      "N": 1,
+      "success_rate": 0.7,
+      "successes": 14,
+      "episodes": 20,
+      "arm_d2": 0.002455337165156379,
+      "boundary_d2": 0.006001806561393564,
+      "latency_ms": 160.09815169491048,
+      "per_task": {
+        "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate": 0.0,
+        "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate": 0.5
+      }
+    },
+    {
+      "N": 2,
+      "success_rate": 0.65,
+      "successes": 13,
+      "episodes": 20,
+      "arm_d2": 0.0034022629843093455,
+      "boundary_d2": 0.00801466096683354,
+      "latency_ms": 226.24519670337048,
+      "per_task": {
+        "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate": 0.0,
+        "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate": 0.5
+      }
+    },
+    {
+      "N": 10,
+      "success_rate": 0.6,
+      "successes": 12,
+      "episodes": 20,
+      "arm_d2": 0.0033537199487909675,
+      "boundary_d2": 0.007109476381161707,
+      "latency_ms": 768.8639931471736,
+      "per_task": {
+        "pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_next_to_the_ramekin_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_from_table_center_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_on_the_ramekin_and_place_it_on_the_plate": 0.0,
+        "pick_up_the_black_bowl_next_to_the_cookie_box_and_place_it_on_the_plate": 0.5,
+        "pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate": 1.0,
+        "pick_up_the_black_bowl_next_to_the_plate_and_place_it_on_the_plate": 0.0,
+        "pick_up_the_black_bowl_on_the_wooden_cabinet_and_place_it_on_the_plate": 0.5
+      }
+    }
+  ]
+}

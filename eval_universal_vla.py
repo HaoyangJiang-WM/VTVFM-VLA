@@ -32,6 +32,7 @@ from chunk_guide import ChunkProximalGuide, sample_actions_with_guide
 from shortcut_fm import attach_shortcut_to_smolvla, sample_actions_shortcut, shortcut_smolvla_loss
 from taylor2_fm import attach_taylor2_to_smolvla, sample_actions_taylor2, taylor2_smolvla_loss
 from bolza_sobolev_fm import bolza_sobolev_smolvla_loss, sample_actions_bolza_rk2
+from eb2_fm import attach_eb2_to_smolvla, eb2_smolvla_loss, sample_actions_eb2
 
 
 def normalize(x: torch.Tensor, mean: torch.Tensor, std: torch.Tensor) -> torch.Tensor:
@@ -42,7 +43,7 @@ def unnormalize(x: torch.Tensor, mean: torch.Tensor, std: torch.Tensor) -> torch
     return x * std + mean
 
 
-def prepare_aloha_batch(raw_batch, tokenizer, stats, device):
+def prepare_aloha_batch(raw_batch, tokenizer, stats, device, prompt_text: str = "Transfer the red cube from the right arm to the left arm."):
     img = raw_batch["observation.images.top"].to(device=device, dtype=torch.float32)
     if img.max() > 1.5:
         img = img / 255.0
@@ -57,7 +58,7 @@ def prepare_aloha_batch(raw_batch, tokenizer, stats, device):
     actions = normalize(raw_batch["action"].to(device=device, dtype=torch.float32), a_mean, a_std)
 
     B = img.shape[0]
-    prompts = ["Transfer the red cube from the right arm to the left arm."] * B
+    prompts = [prompt_text] * B
     tok = tokenizer(prompts, return_tensors="pt", padding="max_length", max_length=24, truncation=True)
 
     batch = {
@@ -135,6 +136,10 @@ def predict_chunk(policy, batch, method: str, num_steps: int, guide: ChunkProxim
         return sample_actions_bolza_rk2(
             policy.model, images, img_masks, lang_tokens, lang_masks, state, num_steps=num_steps, guide=guide, prev_tail=prev_tail
         )
+    elif method == "eb2":
+        return sample_actions_eb2(
+            policy.model, images, img_masks, lang_tokens, lang_masks, state, num_steps=num_steps, guide=guide, prev_tail=prev_tail
+        )
     elif method == "chunk_guide":
         return sample_actions_with_guide(
             policy.model, images, img_masks, lang_tokens, lang_masks, state, guide=guide, prev_tail=prev_tail
@@ -158,7 +163,18 @@ def compute_traj_metrics(exec_chunks: list[np.ndarray], arm_dims: list[int]):
     return d2, bd2
 
 
-def eval_aloha(policy, tokenizer, stats, device, method: str, num_steps: int, guide: ChunkProximalGuide | None, n_episodes: int = 15):
+def eval_aloha(
+    policy,
+    tokenizer,
+    stats,
+    device,
+    method: str,
+    num_steps: int,
+    guide: ChunkProximalGuide | None,
+    n_episodes: int = 15,
+    env_id: str = "gym_aloha/AlohaTransferCube-v0",
+    prompt_text: str = "Transfer the red cube from the right arm to the left arm.",
+):
     import gymnasium as gym
     import gym_aloha  # noqa: F401
 
@@ -168,11 +184,11 @@ def eval_aloha(policy, tokenizer, stats, device, method: str, num_steps: int, gu
     a_mean = torch.as_tensor(stats["action"]["mean"], device=device, dtype=torch.float32)
     a_std = torch.as_tensor(stats["action"]["std"], device=device, dtype=torch.float32)
 
-    tok = tokenizer(["Transfer the red cube from the right arm to the left arm."], return_tensors="pt", padding="max_length", max_length=24, truncation=True)
+    tok = tokenizer([prompt_text], return_tensors="pt", padding="max_length", max_length=24, truncation=True)
     lang_tokens = tok["input_ids"].to(device)
     lang_mask = tok["attention_mask"].to(device=device, dtype=torch.bool)
 
-    env = gym.make("gym_aloha/AlohaTransferCube-v0", obs_type="pixels_agent_pos")
+    env = gym.make(env_id, obs_type="pixels_agent_pos")
     arm_dims = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
     exec_steps = 25
     max_steps = 400
@@ -344,8 +360,8 @@ def eval_libero(policy, suite_name: str, tokenizer, stats, device, method: str, 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", choices=["aloha", "libero_goal", "libero_object", "libero_spatial"], required=True)
-    parser.add_argument("--method", choices=["baseline", "chunk_guide", "shortcut", "shortcut_guide", "taylor2", "taylor2_guide", "bolza_sobolev", "rk2_bolza"], required=True)
+    parser.add_argument("--suite", choices=["aloha", "aloha_insertion", "libero_goal", "libero_object", "libero_spatial"], required=True)
+    parser.add_argument("--method", choices=["baseline", "chunk_guide", "shortcut", "shortcut_guide", "taylor2", "taylor2_guide", "bolza_sobolev", "rk2_bolza", "eb2"], required=True)
     parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--batch_size", type=int, default=16)
     parser.add_argument("--lr", type=float, default=3e-4)
@@ -366,10 +382,19 @@ def main():
     device = torch.device("cuda")
     torch.manual_seed(args.seed)
 
-    if args.suite == "aloha":
+    is_aloha = args.suite in ("aloha", "aloha_insertion")
+    aloha_prompt = (
+        "Insert the peg into the socket."
+        if args.suite == "aloha_insertion"
+        else "Transfer the red cube from the right arm to the left arm."
+    )
+    aloha_env_id = "gym_aloha/AlohaInsertion-v0" if args.suite == "aloha_insertion" else "gym_aloha/AlohaTransferCube-v0"
+
+    if is_aloha:
         chunk_size = 50
-        meta = LeRobotDatasetMetadata("lerobot/aloha_sim_transfer_cube_human")
-        dataset = LeRobotDataset("lerobot/aloha_sim_transfer_cube_human", delta_timestamps={"action": [i / meta.fps for i in range(chunk_size)]})
+        ds_id = "lerobot/aloha_sim_insertion_human" if args.suite == "aloha_insertion" else "lerobot/aloha_sim_transfer_cube_human"
+        meta = LeRobotDatasetMetadata(ds_id)
+        dataset = LeRobotDataset(ds_id, delta_timestamps={"action": [i / meta.fps for i in range(chunk_size)]})
         n_train = int(len(dataset) * 0.85)
         train_loader = DataLoader(Subset(dataset, list(range(0, n_train))), batch_size=args.batch_size, shuffle=True, drop_last=True, num_workers=4, pin_memory=True)
         in_feats = {
@@ -387,9 +412,23 @@ def main():
         ts = benchmark.get_benchmark_dict()[args.suite]()
         langs = set(ts.get_task(i).language for i in range(ts.n_tasks))
         task_ids = {i for i, t in enumerate(tasks_list) if t in langs}
-        dataset = LeRobotDataset("HuggingFaceVLA/libero", delta_timestamps={"action": [i / meta.fps for i in range(chunk_size)]})
-        indices = [idx for idx, tid in enumerate(dataset.hf_dataset["task_index"]) if int(tid) in task_ids]
-        train_loader = DataLoader(Subset(dataset, indices), batch_size=args.batch_size, shuffle=True, drop_last=True, num_workers=4, pin_memory=True)
+        if args.load_ckpt and os.path.exists(args.load_ckpt):
+            train_loader = None
+            print(f"[{args.suite}] Loaded metadata stats only (skipping 20GB dataset download for pure evaluation).", flush=True)
+        else:
+            dataset = LeRobotDataset("HuggingFaceVLA/libero", delta_timestamps={"action": [i / meta.fps for i in range(chunk_size)]})
+            ep_ranges = [
+                range(int(df), int(dt))
+                for df, dt, tlist in zip(
+                    meta.episodes["dataset_from_index"],
+                    meta.episodes["dataset_to_index"],
+                    meta.episodes["tasks"],
+                )
+                if any(t in langs for t in tlist)
+            ]
+            indices = [idx for r in ep_ranges for idx in r]
+            print(f"[{args.suite}] Filtered {len(indices)} frames across {len(ep_ranges)} episodes in O(1) via episode metadata.", flush=True)
+            train_loader = DataLoader(Subset(dataset, indices), batch_size=args.batch_size, shuffle=True, drop_last=True, num_workers=4, pin_memory=True)
         in_feats = {
             "observation.images.image": PolicyFeature(type=FeatureType.VISUAL, shape=(3, 256, 256)),
             "observation.images.image2": PolicyFeature(type=FeatureType.VISUAL, shape=(3, 256, 256)),
@@ -403,8 +442,8 @@ def main():
         train_expert_only=True,
         chunk_size=chunk_size,
         n_action_steps=chunk_size,
-        max_state_dim=14 if args.suite == "aloha" else 8,
-        max_action_dim=14 if args.suite == "aloha" else 7,
+        max_state_dim=14 if is_aloha else 8,
+        max_action_dim=14 if is_aloha else 7,
         use_vtv_fm=False,
         input_features=in_feats,
         output_features=out_feats,
@@ -414,6 +453,8 @@ def main():
         attach_shortcut_to_smolvla(policy.model)
     elif args.method in ("taylor2", "taylor2_guide"):
         attach_taylor2_to_smolvla(policy.model)
+    elif args.method == "eb2":
+        attach_eb2_to_smolvla(policy.model)
 
     tokenizer = policy.model.vlm_with_expert.processor.tokenizer
     losses = []
@@ -437,6 +478,14 @@ def main():
                 p.requires_grad_(False)
             teacher_model = teacher_policy.model
             print("Created frozen 1st-order teacher model for anchored Shortcut distillation.", flush=True)
+        if args.init_ckpt and os.path.exists(args.init_ckpt) and args.method == "eb2":
+            # Freeze the converged 1st-order backbone u_theta so 1st-order performance is 100% preserved,
+            # and train ONLY the lightweight zero-init 2nd-order Eulerian acceleration head eb2_accel_head!
+            for p in policy.parameters():
+                p.requires_grad_(False)
+            for p in policy.model.eb2_accel_head.parameters():
+                p.requires_grad_(True)
+            print("Froze converged 1st-order backbone; training ONLY zero-init eb2_accel_head (guaranteed zero backbone drift!).", flush=True)
         trainable = [p for p in policy.parameters() if p.requires_grad]
         opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=1e-2)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.steps, eta_min=args.lr * 0.1)
@@ -451,7 +500,7 @@ def main():
                 data_iter = iter(train_loader)
                 raw = next(data_iter)
 
-            b = prepare_aloha_batch(raw, tokenizer, meta.stats, device) if args.suite == "aloha" else prepare_libero_batch(raw, tasks_list, tokenizer, meta.stats, device)
+            b = prepare_aloha_batch(raw, tokenizer, meta.stats, device, prompt_text=aloha_prompt) if is_aloha else prepare_libero_batch(raw, tasks_list, tokenizer, meta.stats, device)
             opt.zero_grad(set_to_none=True)
             if args.method in ("shortcut", "shortcut_guide"):
                 images, img_masks = policy.prepare_images(b)
@@ -498,6 +547,23 @@ def main():
                     alpha_d2=0.5,
                     gamma_d1=0.2,
                 )
+            elif args.method == "eb2":
+                images, img_masks = policy.prepare_images(b)
+                state = policy.prepare_state(b)
+                has_warm_init = bool(args.init_ckpt and os.path.exists(args.init_ckpt))
+                enable_curv = has_warm_init or (step > int(0.75 * args.steps))
+                loss, info = eb2_smolvla_loss(
+                    policy.model,
+                    images,
+                    img_masks,
+                    b["observation.language.tokens"],
+                    b["observation.language.attention_mask"],
+                    state,
+                    b["action"],
+                    action_is_pad=b.get("action_is_pad"),
+                    first_order_dims=first_order_dims,
+                    enable_curvature=enable_curv,
+                )
             else:
                 loss, _ = policy.forward(b)
             loss.backward()
@@ -514,7 +580,7 @@ def main():
             print(f"Saved checkpoint to {args.save_ckpt}", flush=True)
 
     guide = None
-    if args.method in ("chunk_guide", "shortcut_guide", "taylor2_guide", "bolza_sobolev", "rk2_bolza"):
+    if args.method in ("chunk_guide", "shortcut_guide", "taylor2_guide", "bolza_sobolev", "rk2_bolza", "eb2"):
         guide = ChunkProximalGuide(
             horizon=chunk_size,
             smooth_alpha=args.smooth_alpha,
@@ -532,8 +598,8 @@ def main():
         "evals": [],
     }
     for n_steps in [int(x) for x in args.eval_n.split(",")]:
-        if args.suite == "aloha":
-            res = eval_aloha(policy, tokenizer, meta.stats, device, args.method, n_steps, guide, n_episodes=args.n_episodes)
+        if is_aloha:
+            res = eval_aloha(policy, tokenizer, meta.stats, device, args.method, n_steps, guide, n_episodes=args.n_episodes, env_id=aloha_env_id, prompt_text=aloha_prompt)
         else:
             res = eval_libero(policy, args.suite, tokenizer, meta.stats, device, args.method, n_steps, guide, n_trials_per_task=args.n_trials)
         results["evals"].append(res)

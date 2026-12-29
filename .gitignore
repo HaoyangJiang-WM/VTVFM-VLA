@@ -13,3 +13,7 @@ res_*.json
 *.pth
 *.ckpt
 !results/*.json
+
+LIBERO_repo/
+checkpoints/*.pt
+

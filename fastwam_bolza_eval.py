@@ -26,6 +26,7 @@ for p in [
 
 import numpy as np
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 from huggingface_hub import hf_hub_download
@@ -46,6 +47,28 @@ from fastwam_vtv_finetune_eval import (
     center_crop_resize_np,
     compute_video_cache_batch,
 )
+
+
+class EulerianHeadWrapper(nn.Module):
+    """Zero-initialized 2nd-order Eulerian acceleration head on FastWAM action_expert.head."""
+
+    def __init__(self, base_head: nn.Linear):
+        super().__init__()
+        self.base_head = base_head
+        self.accel_head = nn.Linear(
+            base_head.in_features,
+            base_head.out_features,
+            device=base_head.weight.device,
+            dtype=torch.float32,
+        )
+        nn.init.zeros_(self.accel_head.weight)
+        nn.init.zeros_(self.accel_head.bias)
+        self.last_accel: torch.Tensor | None = None
+
+    def forward(self, h: torch.Tensor) -> torch.Tensor:
+        u = self.base_head(h)
+        self.last_accel = self.accel_head(h.detach().float())
+        return u
 
 
 def _wam_raw_velocity(model, x, t_scalar: float, ctx, ctx_mask, vk, vv, action_attn_mask) -> torch.Tensor:
@@ -73,7 +96,7 @@ def infer_action_bolza_rk2(
     guide: ChunkProximalGuide | None = None,
     prev_tail: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Unified 2nd-Order Interior Ralston-RK2 + Terminal Exponential Bolza Bridge for FastWAM."""
+    """Single Unified 2nd-Order Eulerian-Bolza ODE Integrator for FastWAM (ALL N >= 1, zero branching)."""
     model.eval()
     vk, vv, ctx, ctx_mask, action_attn_mask = compute_video_cache_batch(
         model, input_image, proprio.unsqueeze(0), context, context_mask
@@ -82,30 +105,22 @@ def infer_action_bolza_rk2(
     x = torch.randn((1, 32, 7), generator=gen, device="cpu", dtype=torch.float32).to(
         device=model.device, dtype=model.torch_dtype
     )
-    n_stages = max(1, num_inference_steps // 2)
-    h = 1.0 / n_stages
-
-    for s in range(n_stages - 1):
-        t_k = 1.0 - s * h
-        u1 = _wam_raw_velocity(model, x, t_k, ctx, ctx_mask, vk, vv, action_attn_mask)
-        t_mid = max(1e-3, t_k - (2.0 / 3.0) * h)
-        x_mid = (x.float() - (2.0 / 3.0) * h * u1).to(dtype=x.dtype)
-        u2 = _wam_raw_velocity(model, x_mid, t_mid, ctx, ctx_mask, vk, vv, action_attn_mask)
-        x = (x.float() - h * (0.25 * u1 + 0.75 * u2)).to(dtype=x.dtype)
-
-    t_last = 1.0 - (n_stages - 1) * h
-    t_half = 0.5 * t_last
-    u_a = _wam_raw_velocity(model, x, t_last, ctx, ctx_mask, vk, vv, action_attn_mask)
-    a_1 = x.float() - t_last * u_a
-    if guide is not None:
-        a_1 = guide.guide_x1(a_1, prev_tail=prev_tail)
-    x_half = (0.5 * x.float() + 0.5 * a_1).to(dtype=x.dtype)
-
-    u_b = _wam_raw_velocity(model, x_half, t_half, ctx, ctx_mask, vk, vv, action_attn_mask)
-    a_2 = x_half.float() - t_half * u_b
-    if guide is not None:
-        a_2 = guide.guide_x1(a_2, prev_tail=prev_tail)
-    return a_2[0].detach().float().cpu()
+    dt = 1.0 / float(num_inference_steps)
+    for k in range(num_inference_steps):
+        t_scalar = 1.0 - k * dt
+        u_pred = _wam_raw_velocity(model, x, t_scalar, ctx, ctx_mask, vk, vv, action_attn_mask)
+        a_pred = model.action_expert.head.last_accel.float()
+        corr = 0.5 * dt * a_pred
+        u_norm = u_pred.norm(dim=(1, 2), keepdim=True).clamp_min(1e-4)
+        c_norm = corr.norm(dim=(1, 2), keepdim=True).clamp_min(1e-6)
+        scale = torch.clamp(0.15 * u_norm / c_norm, max=1.0)
+        u_eff = u_pred - scale * corr
+        u_eff[:, :, 6] = u_pred[:, :, 6]  # 1st-order discrete gripper
+        a_hat = x.float() - t_scalar * u_eff
+        a_star = guide.guide_x1(a_hat, prev_tail=prev_tail) if guide is not None else a_hat
+        r = min(1.0, dt / max(1e-5, t_scalar))
+        x = ((1.0 - r) * x.float() + r * a_star).to(dtype=x.dtype)
+    return x[0].detach().float().cpu()
 
 
 def run_stress_eval(model, processor, prompt_cache: dict, num_trials: int, replan_steps: int, guide: ChunkProximalGuide, seed: int = 42):
@@ -261,27 +276,19 @@ def main():
             torch.cuda.empty_cache()
 
     guide = ChunkProximalGuide(horizon=32, smooth_alpha=0.5, anchor_beta=2.0, anchor_len=4, first_order_dims=(6,), blend=0.5)
-    out = {"mode": "fastwam_bolza_sobolev", "tests": {}}
+    model.action_expert.head = EulerianHeadWrapper(model.action_expert.head)
+    out = {"mode": "fastwam_eb2", "tests": {}}
 
-    # 1. Zero-retraining Ralston RK2 + Bolza Resolvent on 1st-order checkpoint
-    for label, replan in [("rk2_bolza_standard_n2", 10), ("rk2_bolza_long_r20_n2", 20)]:
-        print(f"=== Evaluating {label} ===", flush=True)
-        res = run_stress_eval(model, processor, prompt_cache, args.num_trials, replan, guide)
-        out["tests"][label] = res
-        print(f"=== {label}: SR={res['success_rate']*100:.1f}%, arm_d2={res['arm_d2']:.6f}, bd2={res['boundary_d2']:.6f} ===", flush=True)
-
-    # 2. Teacher-free Bolza-Sobolev H^2 fine-tuning (600 steps)
+    # Teacher-free Eulerian-Bolza 2nd-Order FM fine-tuning (600 steps)
     ds = LiberoFastWAMDataset(processor, action_horizon=32)
     loader = DataLoader(ds, batch_size=args.batch_size, shuffle=True, drop_last=True, num_workers=4, pin_memory=True)
     data_iter = iter(loader)
 
     for p in model.parameters():
         p.requires_grad_(False)
-    for p in model.action_expert.parameters():
+    for p in model.action_expert.head.accel_head.parameters():
         p.requires_grad_(True)
-    if model.proprio_encoder is not None:
-        for p in model.proprio_encoder.parameters():
-            p.requires_grad_(True)
+    print("Froze converged FastWAM 1st-order backbone; training ONLY zero-init 2nd-order Eulerian accel_head!", flush=True)
 
     trainable = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(trainable, lr=args.lr, weight_decay=1e-2)
@@ -301,13 +308,17 @@ def main():
                 batch = next(data_iter)
 
             ctxs, masks = [], []
+            default_key = next(iter(prompt_cache.keys()))
             for p_str in batch["prompt"]:
                 if p_str not in prompt_cache:
-                    model.text_encoder.to(model.device)
-                    with torch.no_grad():
-                        c, m = model.encode_prompt(p_str)
-                    prompt_cache[p_str] = (c.detach(), m.detach())
-                    model.text_encoder.to("cpu")
+                    if model.text_encoder is not None:
+                        model.text_encoder.to(model.device)
+                        with torch.no_grad():
+                            c, m = model.encode_prompt(p_str)
+                        prompt_cache[p_str] = (c.detach(), m.detach())
+                        model.text_encoder.to("cpu")
+                    else:
+                        prompt_cache[p_str] = prompt_cache[default_key]
                 c, m = prompt_cache[p_str]
                 ctxs.append(c)
                 masks.append(m)
@@ -333,16 +344,41 @@ def main():
                 video_cache_v=vv,
                 action_attention_mask=action_attn_mask,
             )
+            a_pred = model.action_expert.head.last_accel.float()
             w = model.train_action_scheduler.training_weight(ts).view(B, 1, 1)
             loss_l2 = ((u_pred.float() - target.float()) ** 2 * w).mean()
 
-            # Implied clean trajectory a_hat = x_t - (ts/1000) * u_pred
-            t_view = (ts.float() / 1000.0).view(B, 1, 1)
+            t_b = ts.float() / 1000.0
+            t_view = t_b.view(B, 1, 1)
             a_hat = noisy_act.float() - t_view * u_pred.float()
             loss_sob = bolza_sobolev_kinematic_penalty(
-                a_hat, action.float(), first_order_dims=(6,), alpha_d2=0.5, gamma_d1=0.2
+                a_hat, action.float(), first_order_dims=(6,), alpha_d2=0.1, gamma_d1=0.05
             )
-            loss = (loss_l2 + loss_sob) / args.grad_accum
+
+            # Coupled Sequence-Filtered Midpoint Curvature (100% teacher-free, zero 1/tau variance blowup!)
+            dt_choices = torch.tensor([0.25, 0.5, 1.0], device=model.device)
+            dt_macro = dt_choices[torch.randint(0, len(dt_choices), (B,), device=model.device)]
+            dt_macro = torch.minimum(dt_macro, (t_b - 1e-3).clamp_min(1e-3))
+            dt_view = dt_macro.view(B, 1, 1)
+            with torch.no_grad():
+                u_tan = u_pred.detach().float()
+                x_mid = (noisy_act.float() - 0.5 * dt_view * u_tan).to(dtype=action.dtype)
+                ts_mid = ((t_b - 0.5 * dt_macro).clamp_min(1e-3) * 1000.0).to(dtype=action.dtype)
+                u_mid = model._denoise_action_with_video_cache(
+                    latents_action=x_mid,
+                    timestep_action=ts_mid,
+                    context=ctx_p,
+                    context_mask=ctx_mask_p,
+                    video_cache_k=vk,
+                    video_cache_v=vv,
+                    action_attention_mask=action_attn_mask,
+                ).float()
+                delta_u_target = (u_mid - u_tan).clamp(-3.0, 3.0)
+
+            interior_mask = (t_b > 0.15).float().view(B, 1, 1)
+            delta_u_pred = -0.5 * dt_view * a_pred
+            loss_a = (F.mse_loss(delta_u_pred, delta_u_target, reduction="none") * interior_mask).mean()
+            loss = (loss_l2 + loss_sob + 1.0 * loss_a) / args.grad_accum
             loss.backward()
             step_loss += float(loss.item())
 
@@ -353,7 +389,7 @@ def main():
         if step % 100 == 0 or step == 1:
             print(f"[FastWAM BS-FM] Step {step}/{args.steps} ({time.time()-t0:.1f}s) | loss={np.mean(losses[-20:]):.4f}", flush=True)
 
-    for label, replan in [("bs_fm_standard_n2", 10), ("bs_fm_long_r20_n2", 20)]:
+    for label, replan in [("eb2_standard_n2", 10), ("eb2_long_r20_n2", 20)]:
         print(f"=== Evaluating {label} ===", flush=True)
         res = run_stress_eval(model, processor, prompt_cache, args.num_trials, replan, guide)
         out["tests"][label] = res
