@@ -1,0 +1,38 @@
+{
+  "suite": "aloha",
+  "method": "rk2_bolza",
+  "steps": 3000,
+  "final_loss": 0.0,
+  "evals": [
+    {
+      "N": 1,
+      "success_rate": 0.2,
+      "successes": 3,
+      "episodes": 15,
+      "mean_max_reward": 2.2,
+      "arm_d2": 0.00029991566164729494,
+      "boundary_d2": 0.0008708781949875513,
+      "latency_ms": 134.97012825143435
+    },
+    {
+      "N": 2,
+      "success_rate": 0.4666666666666667,
+      "successes": 7,
+      "episodes": 15,
+      "mean_max_reward": 2.6666666666666665,
+      "arm_d2": 0.00011031158840827024,
+      "boundary_d2": 0.0004676909992959929,
+      "latency_ms": 194.49436592000572
+    },
+    {
+      "N": 10,
+      "success_rate": 0.26666666666666666,
+      "successes": 4,
+      "episodes": 15,
+      "mean_max_reward": 2.466666666666667,
+      "arm_d2": 6.669123661898388e-05,
+      "boundary_d2": 0.00034102913006558186,
+      "latency_ms": 657.2394573039459
+    }
+  ]
+}

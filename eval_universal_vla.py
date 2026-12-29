@@ -31,6 +31,7 @@ from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
 from chunk_guide import ChunkProximalGuide, sample_actions_with_guide
 from shortcut_fm import attach_shortcut_to_smolvla, sample_actions_shortcut, shortcut_smolvla_loss
 from taylor2_fm import attach_taylor2_to_smolvla, sample_actions_taylor2, taylor2_smolvla_loss
+from bolza_sobolev_fm import bolza_sobolev_smolvla_loss, sample_actions_bolza_rk2
 
 
 def normalize(x: torch.Tensor, mean: torch.Tensor, std: torch.Tensor) -> torch.Tensor:
@@ -128,6 +129,10 @@ def predict_chunk(policy, batch, method: str, num_steps: int, guide: ChunkProxim
         )
     elif method == "taylor2_guide":
         return sample_actions_taylor2(
+            policy.model, images, img_masks, lang_tokens, lang_masks, state, num_steps=num_steps, guide=guide, prev_tail=prev_tail
+        )
+    elif method in ("bolza_sobolev", "rk2_bolza"):
+        return sample_actions_bolza_rk2(
             policy.model, images, img_masks, lang_tokens, lang_masks, state, num_steps=num_steps, guide=guide, prev_tail=prev_tail
         )
     elif method == "chunk_guide":
@@ -340,7 +345,7 @@ def eval_libero(policy, suite_name: str, tokenizer, stats, device, method: str, 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--suite", choices=["aloha", "libero_goal", "libero_object", "libero_spatial"], required=True)
-    parser.add_argument("--method", choices=["baseline", "chunk_guide", "shortcut", "shortcut_guide", "taylor2", "taylor2_guide"], required=True)
+    parser.add_argument("--method", choices=["baseline", "chunk_guide", "shortcut", "shortcut_guide", "taylor2", "taylor2_guide", "bolza_sobolev", "rk2_bolza"], required=True)
     parser.add_argument("--steps", type=int, default=3000)
     parser.add_argument("--batch_size", type=int, default=16)
     parser.add_argument("--lr", type=float, default=3e-4)
@@ -477,6 +482,22 @@ def main():
                     action_is_pad=b.get("action_is_pad"),
                     teacher_model=teacher_model,
                 )
+            elif args.method == "bolza_sobolev":
+                images, img_masks = policy.prepare_images(b)
+                state = policy.prepare_state(b)
+                loss, info = bolza_sobolev_smolvla_loss(
+                    policy.model,
+                    images,
+                    img_masks,
+                    b["observation.language.tokens"],
+                    b["observation.language.attention_mask"],
+                    state,
+                    b["action"],
+                    action_is_pad=b.get("action_is_pad"),
+                    first_order_dims=first_order_dims,
+                    alpha_d2=0.5,
+                    gamma_d1=0.2,
+                )
             else:
                 loss, _ = policy.forward(b)
             loss.backward()
@@ -493,7 +514,7 @@ def main():
             print(f"Saved checkpoint to {args.save_ckpt}", flush=True)
 
     guide = None
-    if args.method in ("chunk_guide", "shortcut_guide", "taylor2_guide"):
+    if args.method in ("chunk_guide", "shortcut_guide", "taylor2_guide", "bolza_sobolev", "rk2_bolza"):
         guide = ChunkProximalGuide(
             horizon=chunk_size,
             smooth_alpha=args.smooth_alpha,

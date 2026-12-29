@@ -1,0 +1,38 @@
+{
+  "suite": "aloha",
+  "method": "baseline",
+  "steps": 3000,
+  "final_loss": 0.0,
+  "evals": [
+    {
+      "N": 1,
+      "success_rate": 0.2,
+      "successes": 3,
+      "episodes": 15,
+      "mean_max_reward": 1.9333333333333333,
+      "arm_d2": 0.0004034596107279261,
+      "boundary_d2": 0.001532193040828023,
+      "latency_ms": 122.17212444649905
+    },
+    {
+      "N": 2,
+      "success_rate": 0.26666666666666666,
+      "successes": 4,
+      "episodes": 15,
+      "mean_max_reward": 2.4,
+      "arm_d2": 0.00017202194867422805,
+      "boundary_d2": 0.0009128619637957662,
+      "latency_ms": 174.9226754152752
+    },
+    {
+      "N": 10,
+      "success_rate": 0.3333333333333333,
+      "successes": 5,
+      "episodes": 15,
+      "mean_max_reward": 2.533333333333333,
+      "arm_d2": 0.0001751633322176834,
+      "boundary_d2": 0.0010140574581799394,
+      "latency_ms": 547.5344736007398
+    }
+  ]
+}

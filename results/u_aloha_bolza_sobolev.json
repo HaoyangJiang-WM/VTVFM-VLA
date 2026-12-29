@@ -1,0 +1,38 @@
+{
+  "suite": "aloha",
+  "method": "bolza_sobolev",
+  "steps": 3000,
+  "final_loss": 0.0,
+  "evals": [
+    {
+      "N": 1,
+      "success_rate": 0.13333333333333333,
+      "successes": 2,
+      "episodes": 15,
+      "mean_max_reward": 2.066666666666667,
+      "arm_d2": 0.00015302129953245942,
+      "boundary_d2": 0.0006829756636227213,
+      "latency_ms": 123.37955810238904
+    },
+    {
+      "N": 2,
+      "success_rate": 0.4,
+      "successes": 6,
+      "episodes": 15,
+      "mean_max_reward": 2.3333333333333335,
+      "arm_d2": 6.697832456363055e-05,
+      "boundary_d2": 0.0003948130826712727,
+      "latency_ms": 182.59957078726586
+    },
+    {
+      "N": 10,
+      "success_rate": 0.3333333333333333,
+      "successes": 5,
+      "episodes": 15,
+      "mean_max_reward": 2.6,
+      "arm_d2": 6.282246443637026e-05,
+      "boundary_d2": 0.0003640060914819119,
+      "latency_ms": 490.58803371114533
+    }
+  ]
+}
