@@ -1,0 +1,175 @@
+{
+  "suite": "libero_10",
+  "nfe1": {
+    "eb2_curv_only": {
+      "suite": "libero_10",
+      "method": "eb2_curv_only",
+      "N": 1,
+      "replan_steps": 10,
+      "success_rate": 0.75,
+      "successes": 15,
+      "episodes": 20,
+      "arm_d2": 0.0018026691887750763,
+      "boundary_d2": 0.005570315377491543,
+      "latency_ms": 217.2329339376029,
+      "per_task": {
+        "put both the alphabet soup and the tomato sauce in the basket": 0.5,
+        "put both the cream cheese box and the butter in the basket": 1.0,
+        "turn on the stove and put the moka pot on it": 0.5,
+        "put the black bowl in the bottom drawer of the cabinet and close it": 1.0,
+        "put the white mug on the left plate and put the yellow and white mug on the right plate": 1.0,
+        "pick up the book and place it in the back compartment of the caddy": 1.0,
+        "put the white mug on the plate and put the chocolate pudding to the right of the plate": 0.5,
+        "put both the alphabet soup and the cream cheese box in the basket": 1.0,
+        "put both moka pots on the stove": 0.0,
+        "put the yellow and white mug in the microwave and close it": 1.0
+      }
+    }
+  },
+  "nfe2": {
+    "eb2_curv_only": {
+      "suite": "libero_10",
+      "method": "eb2_curv_only",
+      "N": 2,
+      "replan_steps": 10,
+      "success_rate": 0.85,
+      "successes": 17,
+      "episodes": 20,
+      "arm_d2": 0.0011182506126667681,
+      "boundary_d2": 0.0044877620196182655,
+      "latency_ms": 375.02566111162776,
+      "per_task": {
+        "put both the alphabet soup and the tomato sauce in the basket": 0.5,
+        "put both the cream cheese box and the butter in the basket": 1.0,
+        "turn on the stove and put the moka pot on it": 0.5,
+        "put the black bowl in the bottom drawer of the cabinet and close it": 1.0,
+        "put the white mug on the left plate and put the yellow and white mug on the right plate": 1.0,
+        "pick up the book and place it in the back compartment of the caddy": 1.0,
+        "put the white mug on the plate and put the chocolate pudding to the right of the plate": 0.5,
+        "put both the alphabet soup and the cream cheese box in the basket": 1.0,
+        "put both moka pots on the stove": 1.0,
+        "put the yellow and white mug in the microwave and close it": 1.0
+      }
+    },
+    "chunk_guide": {
+      "suite": "libero_10",
+      "method": "chunk_guide",
+      "N": 2,
+      "replan_steps": 10,
+      "success_rate": 0.7,
+      "successes": 14,
+      "episodes": 20,
+      "arm_d2": 0.0012077488344229622,
+      "boundary_d2": 0.0045728247585264045,
+      "latency_ms": 374.67582420279973,
+      "per_task": {
+        "put both the alphabet soup and the tomato sauce in the basket": 0.0,
+        "put both the cream cheese box and the butter in the basket": 1.0,
+        "turn on the stove and put the moka pot on it": 0.5,
+        "put the black bowl in the bottom drawer of the cabinet and close it": 1.0,
+        "put the white mug on the left plate and put the yellow and white mug on the right plate": 1.0,
+        "pick up the book and place it in the back compartment of the caddy": 1.0,
+        "put the white mug on the plate and put the chocolate pudding to the right of the plate": 0.0,
+        "put both the alphabet soup and the cream cheese box in the basket": 1.0,
+        "put both moka pots on the stove": 0.5,
+        "put the yellow and white mug in the microwave and close it": 1.0
+      }
+    },
+    "eb2": {
+      "suite": "libero_10",
+      "method": "eb2",
+      "N": 2,
+      "replan_steps": 10,
+      "success_rate": 0.85,
+      "successes": 17,
+      "episodes": 20,
+      "arm_d2": 0.0008340263206560282,
+      "boundary_d2": 0.003330438127367644,
+      "latency_ms": 328.74244069818207,
+      "per_task": {
+        "put both the alphabet soup and the tomato sauce in the basket": 0.5,
+        "put both the cream cheese box and the butter in the basket": 1.0,
+        "turn on the stove and put the moka pot on it": 1.0,
+        "put the black bowl in the bottom drawer of the cabinet and close it": 1.0,
+        "put the white mug on the left plate and put the yellow and white mug on the right plate": 1.0,
+        "pick up the book and place it in the back compartment of the caddy": 1.0,
+        "put the white mug on the plate and put the chocolate pudding to the right of the plate": 0.0,
+        "put both the alphabet soup and the cream cheese box in the basket": 1.0,
+        "put both moka pots on the stove": 1.0,
+        "put the yellow and white mug in the microwave and close it": 1.0
+      }
+    },
+    "midpoint_rk2": {
+      "suite": "libero_10",
+      "method": "midpoint_rk2",
+      "N": 2,
+      "replan_steps": 10,
+      "success_rate": 0.65,
+      "successes": 13,
+      "episodes": 20,
+      "arm_d2": 0.0025522641842468407,
+      "boundary_d2": 0.0076106170408903545,
+      "latency_ms": 378.08675259615467,
+      "per_task": {
+        "put both the alphabet soup and the tomato sauce in the basket": 0.5,
+        "put both the cream cheese box and the butter in the basket": 1.0,
+        "turn on the stove and put the moka pot on it": 0.5,
+        "put the black bowl in the bottom drawer of the cabinet and close it": 1.0,
+        "put the white mug on the left plate and put the yellow and white mug on the right plate": 1.0,
+        "pick up the book and place it in the back compartment of the caddy": 1.0,
+        "put the white mug on the plate and put the chocolate pudding to the right of the plate": 0.0,
+        "put both the alphabet soup and the cream cheese box in the basket": 1.0,
+        "put both moka pots on the stove": 0.0,
+        "put the yellow and white mug in the microwave and close it": 0.5
+      }
+    },
+    "midpoint_rk2_guide": {
+      "suite": "libero_10",
+      "method": "midpoint_rk2_guide",
+      "N": 2,
+      "replan_steps": 10,
+      "success_rate": 0.8,
+      "successes": 16,
+      "episodes": 20,
+      "arm_d2": 0.0010864498087100485,
+      "boundary_d2": 0.0034957933273997493,
+      "latency_ms": 385.1931194006573,
+      "per_task": {
+        "put both the alphabet soup and the tomato sauce in the basket": 0.5,
+        "put both the cream cheese box and the butter in the basket": 1.0,
+        "turn on the stove and put the moka pot on it": 0.5,
+        "put the black bowl in the bottom drawer of the cabinet and close it": 1.0,
+        "put the white mug on the left plate and put the yellow and white mug on the right plate": 1.0,
+        "pick up the book and place it in the back compartment of the caddy": 1.0,
+        "put the white mug on the plate and put the chocolate pudding to the right of the plate": 0.0,
+        "put both the alphabet soup and the cream cheese box in the basket": 1.0,
+        "put both moka pots on the stove": 1.0,
+        "put the yellow and white mug in the microwave and close it": 1.0
+      }
+    },
+    "heun_rk2_guide": {
+      "suite": "libero_10",
+      "method": "heun_rk2_guide",
+      "N": 2,
+      "replan_steps": 10,
+      "success_rate": 0.0,
+      "successes": 0,
+      "episodes": 20,
+      "arm_d2": 0.6038249337729282,
+      "boundary_d2": 0.6440966919174089,
+      "latency_ms": 359.15302955187286,
+      "per_task": {
+        "put both the alphabet soup and the tomato sauce in the basket": 0.0,
+        "put both the cream cheese box and the butter in the basket": 0.0,
+        "turn on the stove and put the moka pot on it": 0.0,
+        "put the black bowl in the bottom drawer of the cabinet and close it": 0.0,
+        "put the white mug on the left plate and put the yellow and white mug on the right plate": 0.0,
+        "pick up the book and place it in the back compartment of the caddy": 0.0,
+        "put the white mug on the plate and put the chocolate pudding to the right of the plate": 0.0,
+        "put both the alphabet soup and the cream cheese box in the basket": 0.0,
+        "put both moka pots on the stove": 0.0,
+        "put the yellow and white mug in the microwave and close it": 0.0
+      }
+    }
+  }
+}

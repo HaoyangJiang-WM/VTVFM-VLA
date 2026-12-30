@@ -241,6 +241,8 @@ def sample_actions_eb2(
     guide: ChunkProximalGuide | None = None,
     prev_tail: torch.Tensor | None = None,
     noise: torch.Tensor | None = None,
+    rho: float = 0.15,
+    snr_anneal: bool = True,
 ) -> torch.Tensor:
     """
     Single Unified 2nd-Order Eulerian-Bolza ODE Integrator for ALL N >= 1 (zero branching!):
@@ -284,7 +286,7 @@ def sample_actions_eb2(
             u_3d = u_pred
         u_norm = u_3d.norm(dim=(1, 2), keepdim=True).clamp_min(1e-4)
         c_norm = corr.norm(dim=(1, 2), keepdim=True).clamp_min(1e-6)
-        scale = torch.clamp(0.15 * u_norm / c_norm, max=1.0)
+        scale = torch.clamp(rho * u_norm / c_norm, max=1.0) if rho > 0 else torch.zeros_like(c_norm)
         u_eff = u_3d - scale * corr
         if guide is not None and len(guide.first_order_dims) > 0:
             fo = [d for d in guide.first_order_dims if d < u_eff.shape[-1]]
@@ -295,7 +297,88 @@ def sample_actions_eb2(
             u_eff = u_eff[0]
 
         a_hat = x_t - t_scalar * u_eff
-        a_star = guide.guide_x1(a_hat, prev_tail=prev_tail) if guide is not None else a_hat
+        a_star = guide.guide_x1(a_hat, prev_tail=prev_tail, t_scalar=(t_scalar if snr_anneal else None)) if guide is not None else a_hat
+        r = min(1.0, dt / max(1e-5, t_scalar))
+        x_t = (1.0 - r) * x_t + r * a_star
+
+    return x_t
+
+
+@torch.no_grad()
+def sample_actions_training_free_rk2(
+    smolvla_model,
+    images,
+    img_masks,
+    lang_tokens,
+    lang_masks,
+    state,
+    solver: str = "midpoint",
+    num_macro_steps: int = 1,
+    guide: ChunkProximalGuide | None = None,
+    prev_tail: torch.Tensor | None = None,
+    noise: torch.Tensor | None = None,
+    snr_anneal: bool = True,
+) -> torch.Tensor:
+    """
+    Training-Free Classical 2nd-Order ODE Solvers (Explicit Midpoint RK2 & Heun's 2nd-Order)
+    for strict Iso-NFE comparison against EB2-FM!
+    Note: Each macro-step consumes 2 NFEs (Total NFE = 2 * num_macro_steps), and CANNOT run at Total NFE = 1.
+    """
+    bsize = state.shape[0]
+    device = state.device
+    if noise is None:
+        actions_shape = (bsize, smolvla_model.config.chunk_size, smolvla_model.config.max_action_dim)
+        noise = smolvla_model.sample_noise(actions_shape, device)
+
+    prefix_embs, prefix_pad_masks, prefix_att_masks = smolvla_model.embed_prefix(
+        images, img_masks, lang_tokens, lang_masks, state=state
+    )
+    prefix_att_2d = make_att_2d_masks(prefix_pad_masks, prefix_att_masks)
+    prefix_pos_ids = torch.cumsum(prefix_pad_masks, dim=1) - 1
+
+    _, past_kv = smolvla_model.vlm_with_expert.forward(
+        attention_mask=prefix_att_2d,
+        position_ids=prefix_pos_ids,
+        past_key_values=None,
+        inputs_embeds=[prefix_embs, None],
+        use_cache=smolvla_model.config.use_cache,
+    )
+
+    dt = 1.0 / float(num_macro_steps)
+    x_t = noise
+    for k in range(num_macro_steps):
+        t_scalar = 1.0 - k * dt
+        t_cur = torch.full((bsize,), t_scalar, device=device, dtype=torch.float32)
+        u_1 = smolvla_model.denoise_step(
+            x_t=x_t,
+            prefix_pad_masks=prefix_pad_masks,
+            past_key_values=_copy_kv(past_kv),
+            timestep=t_cur,
+        )
+        if solver == "midpoint":
+            t_mid_s = max(1e-3, t_scalar - 0.5 * dt)
+            x_mid = x_t - 0.5 * dt * u_1
+            u_eff = smolvla_model.denoise_step(
+                x_t=x_mid,
+                prefix_pad_masks=prefix_pad_masks,
+                past_key_values=_copy_kv(past_kv),
+                timestep=torch.full((bsize,), t_mid_s, device=device, dtype=torch.float32),
+            )
+        elif solver == "heun":
+            t_end_s = max(1e-3, t_scalar - dt)
+            x_euler = x_t - dt * u_1
+            u_2 = smolvla_model.denoise_step(
+                x_t=x_euler,
+                prefix_pad_masks=prefix_pad_masks,
+                past_key_values=_copy_kv(past_kv),
+                timestep=torch.full((bsize,), t_end_s, device=device, dtype=torch.float32),
+            )
+            u_eff = 0.5 * (u_1 + u_2)
+        else:
+            raise ValueError(f"Unknown RK2 solver: {solver}")
+
+        a_hat = x_t - t_scalar * u_eff
+        a_star = guide.guide_x1(a_hat, prev_tail=prev_tail, t_scalar=(t_scalar if snr_anneal else None)) if guide is not None else a_hat
         r = min(1.0, dt / max(1e-5, t_scalar))
         x_t = (1.0 - r) * x_t + r * a_star
 

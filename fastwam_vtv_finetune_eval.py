@@ -16,13 +16,15 @@ import sys
 import time
 from pathlib import Path
 
-# Ensure FastWAM and local vtv_fm_bridge are importable
-FASTWAM_ROOT = "/sciclone/scr10/hjiang16/FastWAM"
+# Ensure FastWAM and local vtv_fm_bridge are importable (cross-platform Linux cluster & local Windows RTX 4090)
+_LOCAL_FWAM = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "FastWAM"))
+FASTWAM_ROOT = _LOCAL_FWAM if os.path.exists(_LOCAL_FWAM) else "/sciclone/scr10/hjiang16/FastWAM"
+_REPO_DIR = os.path.abspath(os.path.dirname(__file__))
 for p in [
-    f"{FASTWAM_ROOT}/src",
+    os.path.join(FASTWAM_ROOT, "src"),
     FASTWAM_ROOT,
-    f"{FASTWAM_ROOT}/experiments/libero",
-    "/sciclone/scr10/hjiang16/vtvfm_vla/lerobot/src/lerobot/policies/smolvla",
+    os.path.join(FASTWAM_ROOT, "experiments", "libero"),
+    os.path.join(_REPO_DIR, "lerobot", "src", "lerobot", "policies", "smolvla"),
 ]:
     if p not in sys.path:
         sys.path.insert(0, p)

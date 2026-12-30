@@ -22,8 +22,20 @@ import time
 
 os.environ["GIT_PYTHON_REFRESH"] = "quiet"
 
-LOCAL_FWAM_CKPT = "/sciclone/scr10/hjiang16/.cache/huggingface/hub/blobs/6a/6abd45cf181afa5b899f9a6cb4e25c48938a4b51f4df913f74eb8a49906a4f30"
-LOCAL_FWAM_STATS = "/sciclone/scr10/hjiang16/.cache/huggingface/hub/models--yuanty--fastwam/blobs/e8ff7341ad86b9750dc1fbc26250da8c2c05f1a2"
+_REPO_DIR = os.path.abspath(os.path.dirname(__file__))
+_LOCAL_FWAM = os.path.abspath(os.path.join(_REPO_DIR, "..", "FastWAM"))
+FASTWAM_ROOT = _LOCAL_FWAM if os.path.exists(_LOCAL_FWAM) else "/sciclone/scr10/hjiang16/FastWAM"
+
+LOCAL_FWAM_CKPT = (
+    os.path.join(_REPO_DIR, "checkpoints", "fastwam_base", "libero_uncond_2cam224.pt")
+    if os.path.exists(os.path.join(_REPO_DIR, "checkpoints", "fastwam_base", "libero_uncond_2cam224.pt"))
+    else "/sciclone/scr10/hjiang16/.cache/huggingface/hub/blobs/6a/6abd45cf181afa5b899f9a6cb4e25c48938a4b51f4df913f74eb8a49906a4f30"
+)
+LOCAL_FWAM_STATS = (
+    os.path.join(_REPO_DIR, "checkpoints", "fastwam_base", "libero_uncond_2cam224_dataset_stats.json")
+    if os.path.exists(os.path.join(_REPO_DIR, "checkpoints", "fastwam_base", "libero_uncond_2cam224_dataset_stats.json"))
+    else "/sciclone/scr10/hjiang16/.cache/huggingface/hub/models--yuanty--fastwam/blobs/e8ff7341ad86b9750dc1fbc26250da8c2c05f1a2"
+)
 
 
 def get_fwam_base_paths() -> tuple[str, str]:
@@ -31,13 +43,12 @@ def get_fwam_base_paths() -> tuple[str, str]:
     stats = LOCAL_FWAM_STATS if os.path.exists(LOCAL_FWAM_STATS) else hf_hub_download("yuanty/fastwam", "libero_uncond_2cam224_dataset_stats.json")
     return ckpt, stats
 
-FASTWAM_ROOT = "/sciclone/scr10/hjiang16/FastWAM"
 for p in [
-    f"{FASTWAM_ROOT}/src",
+    os.path.join(FASTWAM_ROOT, "src"),
     FASTWAM_ROOT,
-    f"{FASTWAM_ROOT}/experiments/libero",
-    "/sciclone/scr10/hjiang16/vtvfm_vla/lerobot/src/lerobot/policies/smolvla",
-    "/sciclone/scr10/hjiang16/vtvfm_vla",
+    os.path.join(FASTWAM_ROOT, "experiments", "libero"),
+    os.path.join(_REPO_DIR, "lerobot", "src", "lerobot", "policies", "smolvla"),
+    _REPO_DIR,
 ]:
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -93,11 +104,14 @@ def _wam_raw_velocity(model, x, t_scalar: float, ctx, ctx_mask, vk, vv, action_a
     ).float()
 
 
-def ensure_prompt_cache_all(cache_path: str = "/sciclone/scr10/hjiang16/vtvfm_vla/checkpoints/prompt_cache_all.pt") -> dict:
+def ensure_prompt_cache_all(cache_path: str | None = None) -> dict:
     """Ensures all 40 LIBERO prompts (Spatial, Goal, Object, 10) + ALOHA prompt are cached on disk."""
     from libero.libero import benchmark
 
-    base_cache_path = "/sciclone/scr10/hjiang16/vtvfm_vla/checkpoints/prompt_cache.pt"
+    if cache_path is None:
+        local_cp = os.path.join(_REPO_DIR, "checkpoints", "prompt_cache_all.pt")
+        cache_path = local_cp if os.path.exists(local_cp) else "/sciclone/scr10/hjiang16/vtvfm_vla/checkpoints/prompt_cache_all.pt"
+    base_cache_path = os.path.join(_REPO_DIR, "checkpoints", "prompt_cache.pt")
     cache = torch.load(cache_path, map_location="cpu") if os.path.exists(cache_path) else (
         torch.load(base_cache_path, map_location="cpu") if os.path.exists(base_cache_path) else {}
     )
@@ -289,30 +303,49 @@ def infer_wam_unified(
     seed: int,
     guide: ChunkProximalGuide | None = None,
     prev_tail: torch.Tensor | None = None,
+    rho: float = 0.15,
+    snr_anneal: bool = True,
 ) -> torch.Tensor:
-    """Single Unified ODE Integrator for FastWAM across ALL N >= 1 and ALL methods (zero ad-hoc branching)."""
+    """
+    Single Unified ODE Integrator for FastWAM across ALL N >= 1 and ALL methods (zero ad-hoc branching),
+    plus Training-Free RK2 (`midpoint_rk2`, `heun_rk2`, `midpoint_rk2_guide`, `heun_rk2_guide`) and
+    Curvature-Only (`eb2_curv_only`) for exact 2x2 orthogonal ablation and Iso-NFE verification!
+    Note: For `*_rk2*`, `num_inference_steps` denotes TOTAL NFE (must be even >= 2, macro_steps = NFE // 2).
+    """
     gen = torch.Generator(device="cpu").manual_seed(seed)
     x = torch.randn((1, horizon, action_dim), generator=gen, device="cpu", dtype=torch.float32).to(
         device=model.device, dtype=model.torch_dtype
     )
-    dt = 1.0 / float(num_inference_steps)
-    for k in range(num_inference_steps):
+    is_rk2 = "rk2" in method
+    n_macro = max(1, num_inference_steps // 2) if is_rk2 else num_inference_steps
+    dt = 1.0 / float(n_macro)
+    for k in range(n_macro):
         t_scalar = 1.0 - k * dt
         u_pred = _wam_raw_velocity(model, x, t_scalar, ctx, ctx_mask, vk, vv, action_attn_mask)
-        if method == "eb2":
+        if method in ("eb2", "eb2_curv_only"):
             a_pred = model.action_expert.head.last_accel.float()
             corr = 0.5 * dt * a_pred
             u_norm = u_pred.norm(dim=(1, 2), keepdim=True).clamp_min(1e-4)
             c_norm = corr.norm(dim=(1, 2), keepdim=True).clamp_min(1e-6)
-            scale = torch.clamp(0.15 * u_norm / c_norm, max=1.0)
+            scale = torch.clamp(rho * u_norm / c_norm, max=1.0) if rho > 0 else torch.zeros_like(c_norm)
             u_eff = u_pred - scale * corr
             for gd in first_order_dims:
                 u_eff[:, :, gd] = u_pred[:, :, gd]
+        elif "midpoint_rk2" in method:
+            t_mid = max(1e-3, t_scalar - 0.5 * dt)
+            x_mid = (x.float() - 0.5 * dt * u_pred).to(dtype=x.dtype)
+            u_eff = _wam_raw_velocity(model, x_mid, t_mid, ctx, ctx_mask, vk, vv, action_attn_mask)
+        elif "heun_rk2" in method:
+            t_end = max(1e-3, t_scalar - dt)
+            x_eul = (x.float() - dt * u_pred).to(dtype=x.dtype)
+            u_2 = _wam_raw_velocity(model, x_eul, t_end, ctx, ctx_mask, vk, vv, action_attn_mask)
+            u_eff = 0.5 * (u_pred + u_2)
         else:
             u_eff = u_pred
 
         a_hat = x.float() - t_scalar * u_eff
-        a_star = guide.guide_x1(a_hat, prev_tail=prev_tail) if (method in ("chunk_guide", "eb2") and guide is not None) else a_hat
+        use_guide = (method in ("chunk_guide", "eb2", "midpoint_rk2_guide", "heun_rk2_guide")) and (guide is not None)
+        a_star = guide.guide_x1(a_hat, prev_tail=prev_tail, t_scalar=(t_scalar if snr_anneal else None)) if use_guide else a_hat
         r = min(1.0, dt / max(1e-5, t_scalar))
         x = ((1.0 - r) * x.float() + r * a_star).to(dtype=x.dtype)
     return x[0].detach().float().cpu()
