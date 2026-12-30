@@ -1,0 +1,156 @@
+{
+  "suite": "libero_spatial",
+  "replan_steps": 10,
+  "methods": {
+    "baseline": [
+      {
+        "suite": "libero_spatial",
+        "method": "baseline",
+        "N": 1,
+        "replan_steps": 10,
+        "success_rate": 0.75,
+        "successes": 15,
+        "episodes": 20,
+        "arm_d2": 0.005714500633056216,
+        "boundary_d2": 0.019569123514935508,
+        "latency_ms": 965.7052951423746,
+        "per_task": {
+          "pick up the black bowl between the plate and the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the ramekin and place it on the plate": 0.5,
+          "pick up the black bowl from table center and place it on the plate": 1.0,
+          "pick up the black bowl on the cookie box and place it on the plate": 0.5,
+          "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate": 1.0,
+          "pick up the black bowl on the ramekin and place it on the plate": 0.5,
+          "pick up the black bowl next to the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl on the stove and place it on the plate": 0.5,
+          "pick up the black bowl next to the plate and place it on the plate": 0.5,
+          "pick up the black bowl on the wooden cabinet and place it on the plate": 1.0
+        }
+      },
+      {
+        "suite": "libero_spatial",
+        "method": "baseline",
+        "N": 2,
+        "replan_steps": 10,
+        "success_rate": 0.9,
+        "successes": 18,
+        "episodes": 20,
+        "arm_d2": 0.0026649210398904137,
+        "boundary_d2": 0.010695082802887303,
+        "latency_ms": 181.2110354029943,
+        "per_task": {
+          "pick up the black bowl between the plate and the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the ramekin and place it on the plate": 0.5,
+          "pick up the black bowl from table center and place it on the plate": 1.0,
+          "pick up the black bowl on the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate": 1.0,
+          "pick up the black bowl on the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl on the stove and place it on the plate": 0.5,
+          "pick up the black bowl next to the plate and place it on the plate": 1.0,
+          "pick up the black bowl on the wooden cabinet and place it on the plate": 1.0
+        }
+      }
+    ],
+    "chunk_guide": [
+      {
+        "suite": "libero_spatial",
+        "method": "chunk_guide",
+        "N": 1,
+        "replan_steps": 10,
+        "success_rate": 0.9,
+        "successes": 18,
+        "episodes": 20,
+        "arm_d2": 0.0015290035491037526,
+        "boundary_d2": 0.004403441514166229,
+        "latency_ms": 965.9278029575944,
+        "per_task": {
+          "pick up the black bowl between the plate and the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the ramekin and place it on the plate": 0.5,
+          "pick up the black bowl from table center and place it on the plate": 1.0,
+          "pick up the black bowl on the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate": 1.0,
+          "pick up the black bowl on the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl on the stove and place it on the plate": 1.0,
+          "pick up the black bowl next to the plate and place it on the plate": 0.5,
+          "pick up the black bowl on the wooden cabinet and place it on the plate": 1.0
+        }
+      },
+      {
+        "suite": "libero_spatial",
+        "method": "chunk_guide",
+        "N": 2,
+        "replan_steps": 10,
+        "success_rate": 0.8,
+        "successes": 16,
+        "episodes": 20,
+        "arm_d2": 0.0014695836769121774,
+        "boundary_d2": 0.006168414025349051,
+        "latency_ms": 194.07810940258744,
+        "per_task": {
+          "pick up the black bowl between the plate and the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl from table center and place it on the plate": 1.0,
+          "pick up the black bowl on the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate": 1.0,
+          "pick up the black bowl on the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl on the stove and place it on the plate": 0.0,
+          "pick up the black bowl next to the plate and place it on the plate": 0.5,
+          "pick up the black bowl on the wooden cabinet and place it on the plate": 0.5
+        }
+      }
+    ],
+    "eb2": [
+      {
+        "suite": "libero_spatial",
+        "method": "eb2",
+        "N": 1,
+        "replan_steps": 10,
+        "success_rate": 0.85,
+        "successes": 17,
+        "episodes": 20,
+        "arm_d2": 0.0018464757754564256,
+        "boundary_d2": 0.007228208616755929,
+        "latency_ms": 966.0690458197342,
+        "per_task": {
+          "pick up the black bowl between the plate and the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl from table center and place it on the plate": 1.0,
+          "pick up the black bowl on the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate": 1.0,
+          "pick up the black bowl on the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl on the stove and place it on the plate": 0.5,
+          "pick up the black bowl next to the plate and place it on the plate": 0.5,
+          "pick up the black bowl on the wooden cabinet and place it on the plate": 0.5
+        }
+      },
+      {
+        "suite": "libero_spatial",
+        "method": "eb2",
+        "N": 2,
+        "replan_steps": 10,
+        "success_rate": 0.85,
+        "successes": 17,
+        "episodes": 20,
+        "arm_d2": 0.0008750152800470589,
+        "boundary_d2": 0.003458823758395441,
+        "latency_ms": 171.87495428816717,
+        "per_task": {
+          "pick up the black bowl between the plate and the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl from table center and place it on the plate": 1.0,
+          "pick up the black bowl on the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl in the top drawer of the wooden cabinet and place it on the plate": 1.0,
+          "pick up the black bowl on the ramekin and place it on the plate": 1.0,
+          "pick up the black bowl next to the cookie box and place it on the plate": 1.0,
+          "pick up the black bowl on the stove and place it on the plate": 0.5,
+          "pick up the black bowl next to the plate and place it on the plate": 0.5,
+          "pick up the black bowl on the wooden cabinet and place it on the plate": 0.5
+        }
+      }
+    ]
+  }
+}

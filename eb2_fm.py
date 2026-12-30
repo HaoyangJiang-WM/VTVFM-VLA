@@ -277,15 +277,22 @@ def sample_actions_eb2(
         # more generally, 2nd-order Taylor curvature is valid within a local trust region ||0.5*dt*a|| <= rho * ||u||
         # (rho = 0.15), AND must be projected onto the smooth trajectory manifold before adding!
         corr = 0.5 * dt * a_pred
-        u_norm = u_pred.norm(dim=(1, 2), keepdim=True).clamp_min(1e-4)
+        if corr.ndim == 2:
+            corr = corr.unsqueeze(0)
+            u_3d = u_pred.unsqueeze(0)
+        else:
+            u_3d = u_pred
+        u_norm = u_3d.norm(dim=(1, 2), keepdim=True).clamp_min(1e-4)
         c_norm = corr.norm(dim=(1, 2), keepdim=True).clamp_min(1e-6)
         scale = torch.clamp(0.15 * u_norm / c_norm, max=1.0)
-        u_eff = u_pred - scale * corr
+        u_eff = u_3d - scale * corr
         if guide is not None and len(guide.first_order_dims) > 0:
             fo = [d for d in guide.first_order_dims if d < u_eff.shape[-1]]
             if fo:
                 u_eff = u_eff.clone()
-                u_eff[:, :, fo] = u_pred[:, :, fo]
+                u_eff[:, :, fo] = u_3d[:, :, fo]
+        if u_pred.ndim == 2:
+            u_eff = u_eff[0]
 
         a_hat = x_t - t_scalar * u_eff
         a_star = guide.guide_x1(a_hat, prev_tail=prev_tail) if guide is not None else a_hat

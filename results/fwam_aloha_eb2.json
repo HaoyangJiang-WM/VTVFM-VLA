@@ -1,0 +1,65 @@
+{
+  "suite": "fastwam_aloha_transfer_cube",
+  "methods": {
+    "baseline": [
+      {
+        "N": 1,
+        "episodes": 15,
+        "success_rate": 0.0,
+        "successes": 0,
+        "mean_max_reward": 0.0,
+        "arm_d2": 0.004339156871358395,
+        "boundary_d2": 0.005822268642562752
+      },
+      {
+        "N": 2,
+        "episodes": 15,
+        "success_rate": 0.0,
+        "successes": 0,
+        "mean_max_reward": 0.0,
+        "arm_d2": 0.000630878508262963,
+        "boundary_d2": 0.0020424382631035495
+      }
+    ],
+    "chunk_guide": [
+      {
+        "N": 1,
+        "episodes": 15,
+        "success_rate": 0.0,
+        "successes": 0,
+        "mean_max_reward": 0.0,
+        "arm_d2": 0.0015170053805721251,
+        "boundary_d2": 0.0024244785574741067
+      },
+      {
+        "N": 2,
+        "episodes": 15,
+        "success_rate": 0.0,
+        "successes": 0,
+        "mean_max_reward": 0.0,
+        "arm_d2": 0.00023360564086871545,
+        "boundary_d2": 0.0008347346332536262
+      }
+    ],
+    "eb2": [
+      {
+        "N": 1,
+        "episodes": 15,
+        "success_rate": 0.0,
+        "successes": 0,
+        "mean_max_reward": 0.0,
+        "arm_d2": 0.001264352584293532,
+        "boundary_d2": 0.002402201262179226
+      },
+      {
+        "N": 2,
+        "episodes": 15,
+        "success_rate": 0.0,
+        "successes": 0,
+        "mean_max_reward": 0.0,
+        "arm_d2": 0.00024743289603948974,
+        "boundary_d2": 0.0008389033570975616
+      }
+    ]
+  }
+}

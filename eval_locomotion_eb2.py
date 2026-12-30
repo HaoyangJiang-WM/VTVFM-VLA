@@ -171,14 +171,14 @@ def sample_sequence(model: SequenceFlowTransformer, obs: torch.Tensor, num_steps
     return x_t
 
 
-def eval_locomotion_policy(env_id: str, model: SequenceFlowTransformer, obs_mean, obs_std, method: str, num_steps: int, guide: ChunkProximalGuide | None, n_eval: int = 12):
+def eval_locomotion_policy(env_id: str, model: SequenceFlowTransformer, obs_mean, obs_std, method: str, num_steps: int, guide: ChunkProximalGuide | None, n_eval: int = 12, seed_offset: int = 0):
     model.eval()
     device = next(model.parameters()).device
     env = gym.make(env_id)
     exec_steps = 4
     returns, d2_list, bd2_list = [], [], []
     for ep in range(n_eval):
-        obs, _ = env.reset(seed=5000 + ep)
+        obs, _ = env.reset(seed=5000 + seed_offset * 100 + ep)
         done = False
         ep_ret = 0.0
         t = 0
@@ -186,7 +186,7 @@ def eval_locomotion_policy(env_id: str, model: SequenceFlowTransformer, obs_mean
         chunks = []
         while not done and t < 500:
             o_t = torch.from_numpy(((obs - obs_mean) / obs_std).astype(np.float32)).unsqueeze(0).to(device)
-            torch.manual_seed(ep * 1000 + t)
+            torch.manual_seed(seed_offset * 10000 + ep * 1000 + t)
             seq = sample_sequence(model, o_t, num_steps=num_steps, method=method, guide=guide, prev_tail=prev_tail)
             prev_tail = seq[:, exec_steps:, :].detach()
             act_np = np.clip(seq[0].cpu().numpy(), -1.0, 1.0)
@@ -222,8 +222,8 @@ def eval_locomotion_policy(env_id: str, model: SequenceFlowTransformer, obs_mean
     }
 
 
-def run_env_benchmark(env_id: str, horizon: int = 16, steps: int = 3000, device: str = "cuda"):
-    obs_trajs, act_trajs, demo_return = collect_expert_trajectories(env_id, n_episodes=40)
+def run_env_benchmark(env_id: str, horizon: int = 16, steps: int = 3000, device: str = "cuda", seed: int = 42):
+    obs_trajs, act_trajs, demo_return = collect_expert_trajectories(env_id, n_episodes=40, seed=seed)
     obs_win, act_win = [], []
     for o_tr, a_tr in zip(obs_trajs, act_trajs):
         for i in range(len(a_tr) - horizon):
@@ -261,7 +261,7 @@ def run_env_benchmark(env_id: str, horizon: int = 16, steps: int = 3000, device:
     )
 
     # 1. Train 1st-Order Flow Matching Baseline
-    torch.manual_seed(42)
+    torch.manual_seed(seed)
     base_model = SequenceFlowTransformer(obs_dim, act_dim, horizon=horizon).to(device)
     opt = torch.optim.AdamW(base_model.parameters(), lr=3e-4, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=3e-5)
@@ -288,7 +288,7 @@ def run_env_benchmark(env_id: str, horizon: int = 16, steps: int = 3000, device:
     # 2. Train Coupled 2nd-Order EB2-FM under IDENTICAL total backbone step budget (3000 steps total!):
     #    First 2400 steps train u_theta + Sobolev H^2; final 600 steps activate detached a_head on the
     #    converged velocity field via raw midpoint self-consistency (with guide applied at sampling!).
-    torch.manual_seed(42)
+    torch.manual_seed(seed)
     eb2_model = SequenceFlowTransformer(obs_dim, act_dim, horizon=horizon).to(device)
     opt2 = torch.optim.AdamW(eb2_model.parameters(), lr=3e-4, weight_decay=1e-4)
     sched2 = torch.optim.lr_scheduler.CosineAnnealingLR(opt2, T_max=steps, eta_min=3e-5)
@@ -350,10 +350,10 @@ def run_env_benchmark(env_id: str, horizon: int = 16, steps: int = 3000, device:
         "methods": {"baseline": [], "naive_fixed_smooth": [], "spectrum_guide": [], "eb2": []},
     }
     for n_s in [1, 2, 10]:
-        r_base = eval_locomotion_policy(env_id, base_model, obs_mean, obs_std, "baseline", n_s, None)
-        r_naive = eval_locomotion_policy(env_id, base_model, obs_mean, obs_std, "chunk_guide", n_s, fixed_guide)
-        r_cg = eval_locomotion_policy(env_id, base_model, obs_mean, obs_std, "chunk_guide", n_s, guide)
-        r_eb2 = eval_locomotion_policy(env_id, eb2_model, obs_mean, obs_std, "eb2", n_s, guide)
+        r_base = eval_locomotion_policy(env_id, base_model, obs_mean, obs_std, "baseline", n_s, None, seed_offset=seed)
+        r_naive = eval_locomotion_policy(env_id, base_model, obs_mean, obs_std, "chunk_guide", n_s, fixed_guide, seed_offset=seed)
+        r_cg = eval_locomotion_policy(env_id, base_model, obs_mean, obs_std, "chunk_guide", n_s, guide, seed_offset=seed)
+        r_eb2 = eval_locomotion_policy(env_id, eb2_model, obs_mean, obs_std, "eb2", n_s, guide, seed_offset=seed)
         env_res["methods"]["baseline"].append(r_base)
         env_res["methods"]["naive_fixed_smooth"].append(r_naive)
         env_res["methods"]["spectrum_guide"].append(r_cg)

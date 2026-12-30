@@ -116,6 +116,9 @@ def build_fastwam_model_and_processor(
     model = instantiate(cfg.model, device=device, model_dtype=torch.bfloat16)
     model.load_checkpoint(ckpt_path)
     model.to(device=device, dtype=torch.bfloat16)
+    import gc
+    gc.collect()
+    torch.cuda.empty_cache()
 
     processor: FastWAMProcessor = instantiate(cfg.data.train.processor)
     stats = load_dataset_stats_from_json(str(stats_path))

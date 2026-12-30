@@ -61,10 +61,15 @@ class ChunkProximalGuide:
         prev_tail: torch.Tensor | None = None,
     ) -> torch.Tensor:
         """Apply proximal smoothness + boundary continuity to implied clean chunk x1_hat (B, H, D)."""
+        x_orig = x1_hat
+        if x_orig.ndim == 2:
+            x1_hat = x_orig.unsqueeze(0)
+            if prev_tail is not None and prev_tail.ndim == 2:
+                prev_tail = prev_tail.unsqueeze(0)
         B, H, D = x1_hat.shape
         arm_dims = [d for d in range(D) if d not in self.first_order_dims]
         if not arm_dims or (self.smooth_alpha <= 0.0 and (prev_tail is None or self.anchor_beta <= 0.0)):
-            return x1_hat
+            return x_orig
 
         has_anchor = prev_tail is not None and self.anchor_beta > 0.0 and self.anchor_len > 0
         A_inv = self._get_solve_matrix(x1_hat.device, torch.float32, has_anchor)
@@ -80,7 +85,7 @@ class ChunkProximalGuide:
         x_proj = torch.einsum("ij,bjd->bid", A_inv, rhs)
         out = x1_hat.clone()
         out[:, :, arm_dims] = ((1.0 - self.blend) * x_arm + self.blend * x_proj).to(dtype=x1_hat.dtype)
-        return out
+        return out[0] if x_orig.ndim == 2 else out
 
 
 def sample_actions_with_guide(

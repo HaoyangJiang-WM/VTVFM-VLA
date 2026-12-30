@@ -13,6 +13,8 @@ import os
 import sys
 import time
 
+os.environ["GIT_PYTHON_REFRESH"] = "quiet"
+
 FASTWAM_ROOT = "/sciclone/scr10/hjiang16/FastWAM"
 for p in [
     f"{FASTWAM_ROOT}/src",

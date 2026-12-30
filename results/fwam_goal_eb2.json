@@ -1,0 +1,156 @@
+{
+  "suite": "libero_goal",
+  "replan_steps": 10,
+  "methods": {
+    "baseline": [
+      {
+        "suite": "libero_goal",
+        "method": "baseline",
+        "N": 1,
+        "replan_steps": 10,
+        "success_rate": 0.75,
+        "successes": 15,
+        "episodes": 20,
+        "arm_d2": 0.005414949645928526,
+        "boundary_d2": 0.01887107715195198,
+        "latency_ms": 960.2627293973029,
+        "per_task": {
+          "open the middle drawer of the cabinet": 1.0,
+          "put the bowl on the stove": 1.0,
+          "put the wine bottle on top of the cabinet": 0.5,
+          "open the top drawer and put the bowl inside": 1.0,
+          "put the bowl on top of the cabinet": 1.0,
+          "push the plate to the front of the stove": 0.5,
+          "put the cream cheese in the bowl": 0.5,
+          "turn on the stove": 0.5,
+          "put the bowl on the plate": 1.0,
+          "put the wine bottle on the rack": 0.5
+        }
+      },
+      {
+        "suite": "libero_goal",
+        "method": "baseline",
+        "N": 2,
+        "replan_steps": 10,
+        "success_rate": 0.85,
+        "successes": 17,
+        "episodes": 20,
+        "arm_d2": 0.0028541040336788593,
+        "boundary_d2": 0.011845697820347225,
+        "latency_ms": 1355.158079121121,
+        "per_task": {
+          "open the middle drawer of the cabinet": 1.0,
+          "put the bowl on the stove": 1.0,
+          "put the wine bottle on top of the cabinet": 1.0,
+          "open the top drawer and put the bowl inside": 1.0,
+          "put the bowl on top of the cabinet": 1.0,
+          "push the plate to the front of the stove": 1.0,
+          "put the cream cheese in the bowl": 1.0,
+          "turn on the stove": 0.0,
+          "put the bowl on the plate": 1.0,
+          "put the wine bottle on the rack": 0.5
+        }
+      }
+    ],
+    "chunk_guide": [
+      {
+        "suite": "libero_goal",
+        "method": "chunk_guide",
+        "N": 1,
+        "replan_steps": 10,
+        "success_rate": 0.75,
+        "successes": 15,
+        "episodes": 20,
+        "arm_d2": 0.0020896774829238275,
+        "boundary_d2": 0.007459946071346316,
+        "latency_ms": 957.6533294859387,
+        "per_task": {
+          "open the middle drawer of the cabinet": 1.0,
+          "put the bowl on the stove": 1.0,
+          "put the wine bottle on top of the cabinet": 0.5,
+          "open the top drawer and put the bowl inside": 1.0,
+          "put the bowl on top of the cabinet": 1.0,
+          "push the plate to the front of the stove": 1.0,
+          "put the cream cheese in the bowl": 0.5,
+          "turn on the stove": 0.5,
+          "put the bowl on the plate": 1.0,
+          "put the wine bottle on the rack": 0.0
+        }
+      },
+      {
+        "suite": "libero_goal",
+        "method": "chunk_guide",
+        "N": 2,
+        "replan_steps": 10,
+        "success_rate": 0.85,
+        "successes": 17,
+        "episodes": 20,
+        "arm_d2": 0.0010711594468605875,
+        "boundary_d2": 0.004299164492333903,
+        "latency_ms": 174.18478104482472,
+        "per_task": {
+          "open the middle drawer of the cabinet": 1.0,
+          "put the bowl on the stove": 1.0,
+          "put the wine bottle on top of the cabinet": 1.0,
+          "open the top drawer and put the bowl inside": 1.0,
+          "put the bowl on top of the cabinet": 1.0,
+          "push the plate to the front of the stove": 1.0,
+          "put the cream cheese in the bowl": 1.0,
+          "turn on the stove": 0.0,
+          "put the bowl on the plate": 1.0,
+          "put the wine bottle on the rack": 0.5
+        }
+      }
+    ],
+    "eb2": [
+      {
+        "suite": "libero_goal",
+        "method": "eb2",
+        "N": 1,
+        "replan_steps": 10,
+        "success_rate": 0.8,
+        "successes": 16,
+        "episodes": 20,
+        "arm_d2": 0.0016288008039360635,
+        "boundary_d2": 0.006165136594298661,
+        "latency_ms": 967.7152183402802,
+        "per_task": {
+          "open the middle drawer of the cabinet": 0.5,
+          "put the bowl on the stove": 1.0,
+          "put the wine bottle on top of the cabinet": 1.0,
+          "open the top drawer and put the bowl inside": 1.0,
+          "put the bowl on top of the cabinet": 1.0,
+          "push the plate to the front of the stove": 1.0,
+          "put the cream cheese in the bowl": 0.5,
+          "turn on the stove": 0.5,
+          "put the bowl on the plate": 1.0,
+          "put the wine bottle on the rack": 0.5
+        }
+      },
+      {
+        "suite": "libero_goal",
+        "method": "eb2",
+        "N": 2,
+        "replan_steps": 10,
+        "success_rate": 0.85,
+        "successes": 17,
+        "episodes": 20,
+        "arm_d2": 0.0008566992295467745,
+        "boundary_d2": 0.003586553080086646,
+        "latency_ms": 162.83645089139642,
+        "per_task": {
+          "open the middle drawer of the cabinet": 1.0,
+          "put the bowl on the stove": 1.0,
+          "put the wine bottle on top of the cabinet": 1.0,
+          "open the top drawer and put the bowl inside": 1.0,
+          "put the bowl on top of the cabinet": 1.0,
+          "push the plate to the front of the stove": 1.0,
+          "put the cream cheese in the bowl": 1.0,
+          "turn on the stove": 0.0,
+          "put the bowl on the plate": 1.0,
+          "put the wine bottle on the rack": 0.5
+        }
+      }
+    ]
+  }
+}

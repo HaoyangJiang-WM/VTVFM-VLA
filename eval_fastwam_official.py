@@ -25,7 +25,7 @@ print("Top-level ckpt keys:", list(ckpt.keys()))
 cfg = FastWAMConfig(
     action_horizon=32,
     n_action_steps=32,
-    num_inference_steps=5,
+    num_inference_steps=10,
     sigma_shift=1.0,
     freeze_video_expert=True,
     base_model_id=None,
@@ -82,7 +82,7 @@ for task_id in range(5):
                 chunk_t = 0.5 * (chunk_norm[0] + 1.0) * (a_q99 - a_q01) + a_q01
                 chunk = chunk_t.cpu().numpy()
                 chunk[:, 6] = np.where(chunk[:, 6] > 0.5, 1.0, -1.0)
-            for k in range(16):
+            for k in range(8):
                 if t >= 220 or ep_succ:
                     break
                 obs, _, done, _ = env.step(chunk[k].tolist())

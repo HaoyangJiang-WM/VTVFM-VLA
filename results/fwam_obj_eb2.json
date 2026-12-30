@@ -1,0 +1,156 @@
+{
+  "suite": "libero_object",
+  "replan_steps": 10,
+  "methods": {
+    "baseline": [
+      {
+        "suite": "libero_object",
+        "method": "baseline",
+        "N": 1,
+        "replan_steps": 10,
+        "success_rate": 0.95,
+        "successes": 19,
+        "episodes": 20,
+        "arm_d2": 0.0037803069052087944,
+        "boundary_d2": 0.009794585629772246,
+        "latency_ms": 244.69702282889943,
+        "per_task": {
+          "pick up the alphabet soup and place it in the basket": 1.0,
+          "pick up the cream cheese and place it in the basket": 1.0,
+          "pick up the salad dressing and place it in the basket": 1.0,
+          "pick up the bbq sauce and place it in the basket": 1.0,
+          "pick up the ketchup and place it in the basket": 1.0,
+          "pick up the tomato sauce and place it in the basket": 1.0,
+          "pick up the butter and place it in the basket": 0.5,
+          "pick up the milk and place it in the basket": 1.0,
+          "pick up the chocolate pudding and place it in the basket": 1.0,
+          "pick up the orange juice and place it in the basket": 1.0
+        }
+      },
+      {
+        "suite": "libero_object",
+        "method": "baseline",
+        "N": 2,
+        "replan_steps": 10,
+        "success_rate": 1.0,
+        "successes": 20,
+        "episodes": 20,
+        "arm_d2": 0.0009711751069707804,
+        "boundary_d2": 0.0029223666046723686,
+        "latency_ms": 163.11995754038313,
+        "per_task": {
+          "pick up the alphabet soup and place it in the basket": 1.0,
+          "pick up the cream cheese and place it in the basket": 1.0,
+          "pick up the salad dressing and place it in the basket": 1.0,
+          "pick up the bbq sauce and place it in the basket": 1.0,
+          "pick up the ketchup and place it in the basket": 1.0,
+          "pick up the tomato sauce and place it in the basket": 1.0,
+          "pick up the butter and place it in the basket": 1.0,
+          "pick up the milk and place it in the basket": 1.0,
+          "pick up the chocolate pudding and place it in the basket": 1.0,
+          "pick up the orange juice and place it in the basket": 1.0
+        }
+      }
+    ],
+    "chunk_guide": [
+      {
+        "suite": "libero_object",
+        "method": "chunk_guide",
+        "N": 1,
+        "replan_steps": 10,
+        "success_rate": 0.95,
+        "successes": 19,
+        "episodes": 20,
+        "arm_d2": 0.0012077305822896646,
+        "boundary_d2": 0.0027153481863792634,
+        "latency_ms": 158.0791448809437,
+        "per_task": {
+          "pick up the alphabet soup and place it in the basket": 1.0,
+          "pick up the cream cheese and place it in the basket": 1.0,
+          "pick up the salad dressing and place it in the basket": 1.0,
+          "pick up the bbq sauce and place it in the basket": 1.0,
+          "pick up the ketchup and place it in the basket": 1.0,
+          "pick up the tomato sauce and place it in the basket": 1.0,
+          "pick up the butter and place it in the basket": 0.5,
+          "pick up the milk and place it in the basket": 1.0,
+          "pick up the chocolate pudding and place it in the basket": 1.0,
+          "pick up the orange juice and place it in the basket": 1.0
+        }
+      },
+      {
+        "suite": "libero_object",
+        "method": "chunk_guide",
+        "N": 2,
+        "replan_steps": 10,
+        "success_rate": 0.95,
+        "successes": 19,
+        "episodes": 20,
+        "arm_d2": 0.0007342072431110876,
+        "boundary_d2": 0.002850499851869362,
+        "latency_ms": 164.87255224017395,
+        "per_task": {
+          "pick up the alphabet soup and place it in the basket": 0.5,
+          "pick up the cream cheese and place it in the basket": 1.0,
+          "pick up the salad dressing and place it in the basket": 1.0,
+          "pick up the bbq sauce and place it in the basket": 1.0,
+          "pick up the ketchup and place it in the basket": 1.0,
+          "pick up the tomato sauce and place it in the basket": 1.0,
+          "pick up the butter and place it in the basket": 1.0,
+          "pick up the milk and place it in the basket": 1.0,
+          "pick up the chocolate pudding and place it in the basket": 1.0,
+          "pick up the orange juice and place it in the basket": 1.0
+        }
+      }
+    ],
+    "eb2": [
+      {
+        "suite": "libero_object",
+        "method": "eb2",
+        "N": 1,
+        "replan_steps": 10,
+        "success_rate": 1.0,
+        "successes": 20,
+        "episodes": 20,
+        "arm_d2": 0.0006576243561026609,
+        "boundary_d2": 0.001928784814374333,
+        "latency_ms": 121.93428290175089,
+        "per_task": {
+          "pick up the alphabet soup and place it in the basket": 1.0,
+          "pick up the cream cheese and place it in the basket": 1.0,
+          "pick up the salad dressing and place it in the basket": 1.0,
+          "pick up the bbq sauce and place it in the basket": 1.0,
+          "pick up the ketchup and place it in the basket": 1.0,
+          "pick up the tomato sauce and place it in the basket": 1.0,
+          "pick up the butter and place it in the basket": 1.0,
+          "pick up the milk and place it in the basket": 1.0,
+          "pick up the chocolate pudding and place it in the basket": 1.0,
+          "pick up the orange juice and place it in the basket": 1.0
+        }
+      },
+      {
+        "suite": "libero_object",
+        "method": "eb2",
+        "N": 2,
+        "replan_steps": 10,
+        "success_rate": 1.0,
+        "successes": 20,
+        "episodes": 20,
+        "arm_d2": 0.0005101805610309212,
+        "boundary_d2": 0.00203522369444955,
+        "latency_ms": 163.78378048795196,
+        "per_task": {
+          "pick up the alphabet soup and place it in the basket": 1.0,
+          "pick up the cream cheese and place it in the basket": 1.0,
+          "pick up the salad dressing and place it in the basket": 1.0,
+          "pick up the bbq sauce and place it in the basket": 1.0,
+          "pick up the ketchup and place it in the basket": 1.0,
+          "pick up the tomato sauce and place it in the basket": 1.0,
+          "pick up the butter and place it in the basket": 1.0,
+          "pick up the milk and place it in the basket": 1.0,
+          "pick up the chocolate pudding and place it in the basket": 1.0,
+          "pick up the orange juice and place it in the basket": 1.0
+        }
+      }
+    ]
+  }
+}
