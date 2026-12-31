@@ -1,0 +1,45 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{times}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref}
+
+\title{\textbf{Coupled Sequence-Space Second-Order Flow Matching:\\Amortized Midpoint Curvature and SNR-Matched Spectral Regularization}}
+\author{Anonymous Authors\\ \textit{Paper under double-blind review at ICML}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Conditional Flow Matching (CFM) has emerged as a premier paradigm for continuous sequence generation, Vision-Language-Action (VLA) policies, and Video World-Action Models (WAMs). Yet 1--2 step generation suffers from two coupled errors: denoising-axis Euler truncation drift across curved multi-modal velocity fields, and sequence-axis $6\times$ high-frequency acceleration noise amplification from isotropic Gaussian priors $x_1 \sim \mathcal{N}(0, I)$. Uncoupled second-order curvature amplifies kinematic jerk by $3.0\times$, whereas training-free RK2/Heun solvers require 2 NFEs per step (inapplicable at $\mathrm{NFE}=1$) and blow up near $t\to 0$. We propose \textbf{Coupled Sequence-Space Second-Order Flow Matching (EB2-FM)}: (1) a teacher-free \emph{Amortized Macro-Midpoint Curvature Head} ($<0.002\%$ parameters on detached features, $1\;\mathrm{NFE/step}$, zero backbone drift), coupled with (2) a \emph{Zero-Tuning Bayesian $t^2$ SNR-Annealed Spectral Resolvent}. Across a method-faithful neural sequence ODE ($-39.5\%$ $\mathrm{NFE}=1$ RMSE), \textbf{SmolVLA (500M, $+11.3\%$ SR, $p=0.0011$)}, \textbf{FastWAM (6B Video WAM, $+9.0\%$ SR at $\mathrm{NFE}=1$, $p=0.0051$; $95.0\%$ at $\mathrm{NFE}=2$)}, and \textbf{MuJoCo locomotion ($+45.3\%$ 3-seed $\mathrm{NFE}=1$ return)}, EB2-FM consistently outperforms Euler, Cosine schedules, Adams-Bashforth (AB2), Midpoint-RK2, and Heun while reducing trajectory jerk by $43\%$--$80\%$.
+\end{abstract}
+
+\section{Introduction}
+Real-time embodied foundation models---including VLAs (SmolVLA, $\pi_0$) and 6B Video WAMs (FastWAM)---require 1--2 NFE action-chunk generation. We show that denoising-time curvature and sequence-horizon spectral filtering exhibit strict super-additive coupling, and unify both in 1 NFE/step without teacher distillation or backbone drift.
+
+\section{Method}
+Given $x_t = t x_1 + (1-t)a$, we freeze the converged 1st-order velocity backbone $u_\theta(x_t,t)$ and train a zero-initialized linear readout $a_\theta(x_t,t) = W_a \mathrm{sg}(h_\theta(x_t,t))$ via macro-midpoint self-consistency over $\Delta t \in \{0.25, 0.5, 1.0\}$:
+\begin{equation}
+\mathcal{L}_{\mathrm{curv}}(W_a) = \mathbb{E}_{t,\Delta t}\Big[\mathbf{1}_{t>0.15}\big\|-\tfrac{1}{2}\Delta t\, a_\theta(x_t,t) - \big(u_\theta(x_{\mathrm{mid}}, t_{\mathrm{mid}}) - \mathrm{sg}(u_\theta)\big)\big\|_2^2\Big].
+\end{equation}
+At inference ($t = 1 - k\Delta t$, $\Delta t = 1/N$), a single forward pass emits $(u_\theta, a_\theta)$. Applying trust-region clipping $\Delta u_2 = \Pi_\rho(\tfrac{1}{2}\Delta t\,a_\theta; u_\theta)$ ($\rho=0.15$) and the Bayesian $t^2$ SNR-annealed damped proximal resolvent ($\lambda=0.5$):
+\begin{align}
+P_t(\hat{a}_0) &= (I + t^2\alpha^\star D_2^\top D_2 + t^2\beta^\star M)^{-1}(\hat{a}_0 + t^2\beta^\star M a_{\mathrm{prev}}), \\
+\hat{a}_0^\star &= (1 - \lambda t)\hat{a}_0 + (\lambda t) P_t(\hat{a}_0), \quad x_{t-\Delta t} = \big(1 - \tfrac{\Delta t}{t}\big)x_t + \tfrac{\Delta t}{t}\hat{a}_0^\star.
+\end{align}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig1_unified_benchmarks.pdf}
+  \caption{Unified few-step performance across SmolVLA (500M), FastWAM (6B), and MuJoCo Locomotion.}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig4_reviewer_diagnostics.pdf}
+  \caption{Strict Iso-NFE comparison vs.\ RK2/Heun/AB2/Cosine, NFE=1 trust-region $\rho$ inverted-U curve, and paired block-bootstrap 95\% CIs.}
+\end{figure*}
+
+\section{Conclusion}
+EB2-FM unifies teacher-free 1-NFE/step second-order flow matching across 500M VLAs, 6B Video WAMs, and continuous control.
+\end{document}

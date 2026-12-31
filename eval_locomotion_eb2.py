@@ -148,7 +148,15 @@ class SequenceFlowTransformer(nn.Module):
 
 
 @torch.no_grad()
-def sample_sequence(model: SequenceFlowTransformer, obs: torch.Tensor, num_steps: int, method: str, guide: ChunkProximalGuide | None, prev_tail: torch.Tensor | None):
+def sample_sequence(
+    model: SequenceFlowTransformer,
+    obs: torch.Tensor,
+    num_steps: int,
+    method: str,
+    guide: ChunkProximalGuide | None,
+    prev_tail: torch.Tensor | None,
+    rho: float = 0.15,
+):
     B = obs.shape[0]
     device = obs.device
     x_t = torch.randn((B, model.horizon, model.act_dim), device=device)
@@ -157,15 +165,16 @@ def sample_sequence(model: SequenceFlowTransformer, obs: torch.Tensor, num_steps
         t_scalar = 1.0 - k * dt
         t_cur = torch.full((B,), t_scalar, device=device)
         u_pred, a_pred = model(obs, x_t, t_cur)
-        if method == "eb2":
-            # Midpoint velocity u_mid = u(x_t, t) - 0.5 * dt * a(x_t, t), so the 2nd-order step
-            # x_{t-dt} = x_t - dt * u_mid corresponds directly to u_eff = u_pred + 0.5 * dt * delta_u_mid_over_half_dt.
-            #Wait: in training we matched (-0.5 * dt * a_pred) == (u_mid - u_pred) => u_mid == u_pred - 0.5 * dt * a_pred!
-            u_eff = u_pred - 0.5 * dt * a_pred
+        if method in ("eb2", "eb2_curv_only"):
+            corr = 0.5 * dt * a_pred
+            u_norm = u_pred.norm(dim=(1, 2), keepdim=True).clamp_min(1e-4)
+            c_norm = corr.norm(dim=(1, 2), keepdim=True).clamp_min(1e-6)
+            scale = torch.clamp(rho * u_norm / c_norm, max=1.0) if rho > 0 else torch.zeros_like(c_norm)
+            u_eff = u_pred - scale * corr
         else:
             u_eff = u_pred
         a_hat = x_t - t_scalar * u_eff
-        a_star = guide.guide_x1(a_hat, prev_tail=prev_tail) if (guide is not None and method in ("chunk_guide", "eb2")) else a_hat
+        a_star = guide.guide_x1(a_hat, prev_tail=prev_tail, t_scalar=t_scalar) if (guide is not None and method in ("chunk_guide", "eb2")) else a_hat
         r = min(1.0, dt / max(1e-5, t_scalar))
         x_t = (1.0 - r) * x_t + r * a_star
     return x_t

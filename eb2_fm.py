@@ -305,6 +305,87 @@ def sample_actions_eb2(
 
 
 @torch.no_grad()
+def sample_actions_modern_1nfe(
+    smolvla_model,
+    images,
+    img_masks,
+    lang_tokens,
+    lang_masks,
+    state,
+    solver: str = "ab2",
+    num_steps: int = 2,
+    guide: ChunkProximalGuide | None = None,
+    prev_tail: torch.Tensor | None = None,
+    noise: torch.Tensor | None = None,
+    snr_anneal: bool = True,
+) -> torch.Tensor:
+    """
+    Modern 1-NFE/step Training-Free Flow Matching Solvers for Strict Iso-NFE Reviewer Comparison:
+      - `ab2`: 2nd-Order Adams-Bashforth Multi-Step Extrapolation (u_eff = 1.5*u_k - 0.5*u_{k-1} on uniform grid;
+               falls back to 1st-order Euler at N=1 or k=0 because no prior velocity history exists!).
+      - `cosine`: Non-uniform Cosine Time Schedule t_k = cos(pi*k / (2*N)) avoiding t=0 pole & clustering steps.
+    """
+    bsize = state.shape[0]
+    device = state.device
+    if noise is None:
+        actions_shape = (bsize, smolvla_model.config.chunk_size, smolvla_model.config.max_action_dim)
+        noise = smolvla_model.sample_noise(actions_shape, device)
+
+    prefix_embs, prefix_pad_masks, prefix_att_masks = smolvla_model.embed_prefix(
+        images, img_masks, lang_tokens, lang_masks, state=state
+    )
+    prefix_att_2d = make_att_2d_masks(prefix_pad_masks, prefix_att_masks)
+    prefix_pos_ids = torch.cumsum(prefix_pad_masks, dim=1) - 1
+
+    _, past_kv = smolvla_model.vlm_with_expert.forward(
+        attention_mask=prefix_att_2d,
+        position_ids=prefix_pos_ids,
+        past_key_values=None,
+        inputs_embeds=[prefix_embs, None],
+        use_cache=smolvla_model.config.use_cache,
+    )
+
+    import math
+    if solver == "cosine":
+        t_grid = [math.cos(0.5 * math.pi * k / float(num_steps)) for k in range(num_steps + 1)]
+    else:
+        t_grid = [1.0 - k / float(num_steps) for k in range(num_steps + 1)]
+
+    x_t = noise
+    prev_u = None
+    prev_dt = None
+    for k in range(num_steps):
+        t_scalar = t_grid[k]
+        dt = t_grid[k] - t_grid[k + 1]
+        t_cur = torch.full((bsize,), t_scalar, device=device, dtype=torch.float32)
+        u_cur = smolvla_model.denoise_step(
+            x_t=x_t,
+            prefix_pad_masks=prefix_pad_masks,
+            past_key_values=_copy_kv(past_kv),
+            timestep=t_cur,
+        )
+        if solver == "ab2" and prev_u is not None:
+            ratio = 0.5 * dt / max(1e-5, prev_dt)
+            u_eff = (1.0 + ratio) * u_cur - ratio * prev_u
+            if guide is not None and len(guide.first_order_dims) > 0:
+                fo = [d for d in guide.first_order_dims if d < u_eff.shape[-1]]
+                if fo:
+                    u_eff = u_eff.clone()
+                    u_eff[:, :, fo] = u_cur[:, :, fo]
+        else:
+            u_eff = u_cur
+        prev_u = u_cur
+        prev_dt = dt
+
+        a_hat = x_t - t_scalar * u_eff
+        a_star = guide.guide_x1(a_hat, prev_tail=prev_tail, t_scalar=(t_scalar if snr_anneal else None)) if guide is not None else a_hat
+        r = min(1.0, dt / max(1e-5, t_scalar))
+        x_t = (1.0 - r) * x_t + r * a_star
+
+    return x_t
+
+
+@torch.no_grad()
 def sample_actions_training_free_rk2(
     smolvla_model,
     images,

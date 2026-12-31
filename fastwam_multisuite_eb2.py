@@ -316,11 +316,19 @@ def infer_wam_unified(
     x = torch.randn((1, horizon, action_dim), generator=gen, device="cpu", dtype=torch.float32).to(
         device=model.device, dtype=model.torch_dtype
     )
+    import math
     is_rk2 = "rk2" in method
     n_macro = max(1, num_inference_steps // 2) if is_rk2 else num_inference_steps
-    dt = 1.0 / float(n_macro)
+    if "cosine" in method:
+        t_grid = [math.cos(0.5 * math.pi * k / float(n_macro)) for k in range(n_macro + 1)]
+    else:
+        t_grid = [1.0 - k / float(n_macro) for k in range(n_macro + 1)]
+
+    prev_u = None
+    prev_dt = None
     for k in range(n_macro):
-        t_scalar = 1.0 - k * dt
+        t_scalar = t_grid[k]
+        dt = t_grid[k] - t_grid[k + 1]
         u_pred = _wam_raw_velocity(model, x, t_scalar, ctx, ctx_mask, vk, vv, action_attn_mask)
         if method in ("eb2", "eb2_curv_only"):
             a_pred = model.action_expert.head.last_accel.float()
@@ -331,6 +339,16 @@ def infer_wam_unified(
             u_eff = u_pred - scale * corr
             for gd in first_order_dims:
                 u_eff[:, :, gd] = u_pred[:, :, gd]
+        elif "ab2" in method:
+            if prev_u is not None:
+                ratio = 0.5 * dt / max(1e-5, prev_dt)
+                u_eff = (1.0 + ratio) * u_pred - ratio * prev_u
+                for gd in first_order_dims:
+                    u_eff[:, :, gd] = u_pred[:, :, gd]
+            else:
+                u_eff = u_pred
+            prev_u = u_pred
+            prev_dt = dt
         elif "midpoint_rk2" in method:
             t_mid = max(1e-3, t_scalar - 0.5 * dt)
             x_mid = (x.float() - 0.5 * dt * u_pred).to(dtype=x.dtype)
@@ -344,7 +362,7 @@ def infer_wam_unified(
             u_eff = u_pred
 
         a_hat = x.float() - t_scalar * u_eff
-        use_guide = (method in ("chunk_guide", "eb2", "midpoint_rk2_guide", "heun_rk2_guide")) and (guide is not None)
+        use_guide = (method in ("chunk_guide", "eb2", "midpoint_rk2_guide", "heun_rk2_guide", "ab2_guide", "cosine_guide")) and (guide is not None)
         a_star = guide.guide_x1(a_hat, prev_tail=prev_tail, t_scalar=(t_scalar if snr_anneal else None)) if use_guide else a_hat
         r = min(1.0, dt / max(1e-5, t_scalar))
         x = ((1.0 - r) * x.float() + r * a_star).to(dtype=x.dtype)
@@ -362,6 +380,7 @@ def eval_wam_libero_suite(
     replan_steps: int,
     guide: ChunkProximalGuide | None,
     seed: int = 42,
+    rho: float = 0.15,
 ) -> dict:
     from libero.libero import benchmark, get_libero_path
     from libero.libero.envs import OffScreenRenderEnv
@@ -462,6 +481,7 @@ def eval_wam_libero_suite(
                         seed=seed + tid * 100 + trial,
                         guide=guide,
                         prev_tail=p_tail,
+                        rho=rho,
                     )
                     latencies.append((time.time() - t_inf0) * 1000.0)
                     prev_raw_act = raw_act.clone()
@@ -692,6 +712,7 @@ def run_aloha_wam_benchmark(raw_cache: dict, head_ckpt: str, head_steps: int, n_
                         seed=2000 + ep,
                         guide=guide,
                         prev_tail=p_tail,
+                        rho=rho,
                     )
                     prev_raw = raw_chunk.clone()
                     chunk = (raw_chunk * a_std + a_mean).numpy()

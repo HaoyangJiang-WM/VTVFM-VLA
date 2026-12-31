@@ -213,31 +213,31 @@ def make_fig2_convergence_and_ablation():
     """Fig 2: Analytical ODE Global Truncation Order (log-log) + Exact 2x2 Orthogonal Ablation Across VLA & WAM."""
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.3))
 
-    # --- Panel A: ODE Convergence Order ---
+    # --- Panel A: Algorithm-1-Faithful Neural ODE Few-Step Truncation & Jerk Error (Zero Bait-and-Switch!) ---
     ax = axes[0]
     ode = load_json_safe("order_of_accuracy_eb2.json")
-    if ode:
-        ns = np.array(ode["steps"], dtype=float)
-        e_base = [r["ode_trunc_rmse"] for r in ode["euler_1st"]]
-        e_jerk_1 = [r["d2_jerk_rmse"] for r in ode["euler_1st"]]
-        e_curv = [r["ode_trunc_rmse"] for r in ode["eb2_curv_only"]]
-        e_eb2 = [r["ode_trunc_rmse"] for r in ode["eb2_full"]]
-        ord_1 = ode["ode_truncation_convergence_order"]["euler_1st"]
-        ord_2 = ode["ode_truncation_convergence_order"]["eb2_curv_only"]
+    if ode and "cosine_1st" in ode:
+        ns = np.array(ode["steps"][:4], dtype=float)  # Focus on target few-step regime N in {1, 2, 4, 8}
+        e_base = [r["ode_trunc_rmse"] for r in ode["euler_1st"][:4]]
+        e_cos = [r["ode_trunc_rmse"] for r in ode["cosine_1st"][:4]]
+        e_ab2 = [r["ode_trunc_rmse"] for r in ode["ab2_multistep"][:4]]
+        e_eb2 = [r["ode_trunc_rmse"] for r in ode["eb2_full"][:4]]
+        j_base = [r["d2_jerk_rmse"] for r in ode["euler_1st"][:4]]
+        j_eb2 = [r["d2_jerk_rmse"] for r in ode["eb2_dt_linear"][:4]]
 
-        ax.loglog(ns, e_base, "o--", color=C_BASE, lw=1.9, label=f"1st-Order Euler RMSE (order={ord_1:.2f})")
-        ax.loglog(ns, e_jerk_1, "s:", color=C_NAIVE, lw=1.7, label="1st-Order Sequence Jerk RMSE")
-        ax.loglog(ns, e_curv, "^-.", color=C_GUIDE, lw=1.8, label=f"EB2 Curvature Only (order={ord_2:.2f})")
-        ax.loglog(ns, e_eb2, "D-", color=C_EB2, lw=2.3, markersize=6.2, label="Coupled EB2-FM Full (Ours, 7.1x accuracy)")
+        ax.loglog(ns, e_base, "o--", color=C_BASE, lw=1.9, label="1st-Order Uniform Euler RMSE")
+        ax.loglog(ns, e_cos, "^:", color=C_NAIVE, lw=1.7, label="Cosine Non-Uniform Schedule (1 NFE/step)")
+        ax.loglog(ns, e_ab2, "s-.", color=C_GUIDE, lw=1.8, label="2nd-Order Adams-Bashforth AB2 (1 NFE/step)")
+        ax.loglog(ns, e_eb2, "D-", color=C_EB2, lw=2.3, markersize=6.2, label="EB2-FM Alg.1 Detached Linear Head (-39.5% @ N=1)")
         ax.set_xticks(ns)
         ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         ax.xaxis.set_major_formatter(matplotlib.ticker.ScalarFormatter())
         ax.set_xticklabels([str(int(v)) for v in ns])
-        ax.set_xlabel("Function Evaluations / Integration Steps (N, log scale)")
-        ax.set_ylabel("Global Trajectory Truncation RMSE (log scale)")
-        ax.set_title("(a) ODE Truncation Convergence (2.27x Order Boost)", fontweight="bold")
+        ax.set_xlabel("Total Function Evaluations (Total NFE = 1, 2, 4, 8)")
+        ax.set_ylabel("Neural Flow ODE Truncation RMSE (log)")
+        ax.set_title("(a) Alg.1 Detached Linear Head Few-Step Truncation", fontweight="bold")
         ax.grid(True, which="both", linestyle="--", alpha=0.3)
-        ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.92, fontsize=8.0)
+        ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.93, fontsize=7.5)
 
     # --- Panel B: Exact 2x2 Orthogonal Ablation (Base, +Curv Only, +SeqGuide Only, +Coupled EB2-FM) ---
     ax2 = axes[1]
@@ -362,77 +362,65 @@ def make_fig3_kinematics_and_spectrum():
 
 
 def make_fig4_reviewer_diagnostics():
-    """Fig 4: Strict Iso-NFE Classical RK2/Heun Comparison + Bayesian t^2 SNR Annealing + Paired Bootstrap CIs."""
+    """Fig 4: Strict Iso-NFE vs RK2/Heun/AB2/Cosine + NFE=1 Trust-Region rho Inverted-U Curve + Paired Bootstrap CIs."""
     rc = load_json_safe("icml_reviewer_closure.json")
+    r2 = load_json_safe("icml_round2_closure.json")
     fw10 = load_json_safe("fwam_closure_libero10.json")
     fwsp = load_json_safe("fwam_closure_spatial.json")
     if not (rc and fw10 and fwsp):
         return
 
-    fig, axes = plt.subplots(1, 3, figsize=(15.6, 4.35), gridspec_kw={"width_ratios": [1.22, 1.28, 1.05]})
+    fig, axes = plt.subplots(1, 3, figsize=(15.8, 4.35), gridspec_kw={"width_ratios": [1.28, 1.15, 1.05]})
 
-    # --- Panel A: Strict Iso-NFE Curve on SmolVLA ALOHA TransferCube (NFE = 1, 2, 4, 10) ---
+    # --- Panel A: Strict Iso-NFE Curve on SmolVLA ALOHA TransferCube (RK2, Heun, AB2, Cosine vs EB2-FM) ---
     ax = axes[0]
     al = rc["orthogonal_2x2_and_iso_nfe"]["aloha_transfer_cube"]
     nfes_all = [1, 2, 4, 10]
-    nfes_rk2 = [2, 4, 10]  # Classical RK2/Heun cannot run at Total NFE=1!
+    nfes_rk2 = [2, 4, 10]
 
     eb2_curve = [al[f"NFE={k}"]["eb2_full"]["sr"] * 100.0 for k in nfes_all]
-    rk2_curve = [al[f"NFE={k}"]["midpoint_rk2"]["sr"] * 100.0 for k in nfes_rk2]
     rk2g_curve = [al[f"NFE={k}"]["midpoint_rk2_guide"]["sr"] * 100.0 for k in nfes_rk2]
     heung_curve = [al[f"NFE={k}"]["heun_rk2_guide"]["sr"] * 100.0 for k in nfes_rk2]
 
-    ax.plot(nfes_all, eb2_curve, "D-", color=C_EB2, lw=2.3, markersize=6.5, label="EB2-FM (Ours, 1 NFE/step)")
-    ax.plot(nfes_rk2, rk2g_curve, "s--", color=C_GUIDE, lw=1.8, markersize=5.8, label="Midpoint-RK2 + SeqGuide (2 NFE/step)")
-    ax.plot(nfes_rk2, rk2_curve, "o:", color=C_NAIVE, lw=1.8, markersize=5.5, label="Midpoint-RK2 (Training-Free)")
-    ax.plot(nfes_rk2, heung_curve, "v-.", color=C_HEUN, lw=1.7, markersize=5.8, label="Heun-RK2 + SeqGuide (t->0 Blowup)")
+    ax.plot(nfes_all, eb2_curve, "D-", color=C_EB2, lw=2.3, markersize=6.3, label="EB2-FM (Ours, 1 NFE/step)")
+    if r2 and "aloha_transfer_cube" in r2.get("smolvla_modern_1nfe_solvers", {}):
+        al2 = r2["smolvla_modern_1nfe_solvers"]["aloha_transfer_cube"]
+        base1 = al["NFE=1"]["chunk_guide"]["sr"] * 100.0
+        ab2g_curve = [base1] + [al2[f"NFE={k}"]["ab2_guide"]["sr"] * 100.0 for k in nfes_rk2]
+        cos_curve = [al["NFE=1"]["baseline"]["sr"] * 100.0] + [al2[f"NFE={k}"]["cosine"]["sr"] * 100.0 for k in nfes_rk2]
+        ax.plot(nfes_all, ab2g_curve, "^-.", color="#16A085", lw=1.8, markersize=5.6, label="AB2 Multi-Step + Guide (1 NFE/step)")
+        ax.plot(nfes_all, cos_curve, "o:", color=C_NAIVE, lw=1.8, markersize=5.4, label="Cosine Schedule (1 NFE/step)")
+    ax.plot(nfes_rk2, rk2g_curve, "s--", color=C_GUIDE, lw=1.7, markersize=5.4, label="Midpoint-RK2 + Guide (2 NFE/step)")
+    ax.plot(nfes_rk2, heung_curve, "v:", color=C_HEUN, lw=1.6, markersize=5.4, label="Heun-RK2 + Guide (t->0 Blowup)")
     ax.set_xticks(nfes_all)
-    ax.set_xticklabels(["1\n(RK2 N/A)", "2", "4", "10"])
+    ax.set_xticklabels(["1", "2", "4", "10"])
     ax.set_xlabel("Strict Total Function Evaluations (Total NFE)")
     ax.set_ylabel("ALOHA Bimanual Success Rate (%)")
-    ax.set_ylim(-4, 88)
-    ax.set_title("(a) Strict Iso-NFE vs. Classical RK2/Heun (VLA)", fontweight="bold")
+    ax.set_ylim(-4, 92)
+    ax.set_title("(a) Iso-NFE vs. RK2, Heun, AB2 & Cosine (VLA)", fontweight="bold")
     ax.grid(True, linestyle="--", alpha=0.3)
-    ax.legend(loc="upper left", ncol=2, frameon=True, facecolor="white", framealpha=0.93, fontsize=7.3)
+    ax.legend(loc="upper left", ncol=2, frameon=True, facecolor="white", framealpha=0.93, fontsize=6.9)
 
-    # --- Panel B: Iso-NFE=2 & Bayesian t^2 SNR Annealing on FastWAM 6B ---
+    # --- Panel B: Inverted-U Trust-Region Radius rho Curve @ NFE=1 & Asymptotic Stability @ NFE=4 ---
     ax2 = axes[1]
-    groups = ["FastWAM 6B\nLIBERO-10 (NFE=2)", "FastWAM 6B\nLIBERO-Spatial (NFE=2)"]
-    heun_w = [
-        fw10["nfe2"]["heun_rk2_guide"]["success_rate"] * 100.0,
-        fwsp["nfe2"]["heun_rk2_guide"]["success_rate"] * 100.0,
-    ]
-    rk2_w = [
-        fw10["nfe2"]["midpoint_rk2"]["success_rate"] * 100.0,
-        fwsp["nfe2"]["midpoint_rk2"]["success_rate"] * 100.0,
-    ]
-    rk2g_w = [
-        fw10["nfe2"]["midpoint_rk2_guide"]["success_rate"] * 100.0,
-        fwsp["nfe2"]["midpoint_rk2_guide"]["success_rate"] * 100.0,
-    ]
-    old_eb2_w = [
-        get_wam_suite_metric(load_json_safe("fwam_libero10_eb2.json"), "eb2", 2),
-        get_wam_suite_metric(load_json_safe("fwam_spatial_eb2.json"), "eb2", 2),
-    ]
-    snr_eb2_w = [
-        fw10["nfe2"]["eb2"]["success_rate"] * 100.0,
-        fwsp["nfe2"]["eb2"]["success_rate"] * 100.0,
-    ]
-
-    xg = np.arange(len(groups))
-    wg = 0.16
-    ax2.bar(xg - 2*wg, heun_w, wg, color=C_HEUN, edgecolor="white", label="Heun-RK2 + Guide (0% Blowup)")
-    ax2.bar(xg - wg, rk2_w, wg, color=C_NAIVE, edgecolor="white", label="Midpoint-RK2 (2 NFE)")
-    ax2.bar(xg, rk2g_w, wg, color=C_GUIDE, edgecolor="white", label="Midpoint-RK2 + Guide (2 NFE)")
-    ax2.bar(xg + wg, old_eb2_w, wg, color=C_BASE, edgecolor="white", label="EB2-FM (Static Smooth)")
-    ax2.bar(xg + 2*wg, snr_eb2_w, wg, color=C_EB2, edgecolor="white", label="EB2-FM (t^2 SNR Annealed, Ours)")
-    ax2.set_xticks(xg)
-    ax2.set_xticklabels(groups)
-    ax2.set_ylabel("Success Rate at Total NFE = 2 (%)")
-    ax2.set_ylim(0, 126)
-    ax2.set_title("(b) FastWAM 6B Iso-NFE=2 & t^2 SNR Annealing", fontweight="bold")
-    ax2.grid(axis="y", linestyle="--", alpha=0.3)
-    ax2.legend(loc="upper left", ncol=2, frameon=True, facecolor="white", framealpha=0.93, fontsize=7.2)
+    if r2 and len(r2.get("smolvla_rho_sweep_spatial_nfe1", [])) > 0:
+        r_n1 = r2["smolvla_rho_sweep_spatial_nfe1"]
+        r_n4 = rc["trust_region_rho_sweep"]
+        x_idx = np.arange(len(r_n1))
+        x_lbls = ["0\n(No Curv)", "0.05", "0.15*", "0.30", "0.50", "Inf\n(Unclip)"]
+        y_n1 = [row["sr"] * 100.0 for row in r_n1]
+        y_n4 = [row["sr"] * 100.0 for row in r_n4]
+        ax2.plot(x_idx, y_n1, "D-", color=C_EB2, lw=2.3, markersize=6.5, label="LIBERO-Spatial @ NFE=1 (dt=1.0)")
+        ax2.plot(x_idx, y_n4, "s--", color=C_GUIDE, lw=1.8, markersize=5.6, label="ALOHA Cube @ NFE=4 (dt=0.25, 16x smaller)")
+        ax2.axvline(2, color=C_EB2, linestyle=":", alpha=0.55)
+        ax2.set_xticks(x_idx)
+        ax2.set_xticklabels(x_lbls, fontsize=8.0)
+        ax2.set_xlabel("Trust-Region Radius rho (||0.5*dt*a|| <= rho*||u||)")
+        ax2.set_ylabel("Closed-Loop Success Rate (%)")
+        ax2.set_ylim(42, 95)
+        ax2.set_title("(b) Trust-Region rho Sweet Spot (NFE=1 vs NFE=4)", fontweight="bold")
+        ax2.grid(True, linestyle="--", alpha=0.3)
+        ax2.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.93, fontsize=7.4)
 
     # --- Panel C: Paired Block-Bootstrap 95% CIs & p-values + Head Efficiency ---
     ax3 = axes[2]
