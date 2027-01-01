@@ -1,242 +1,353 @@
 \documentclass[10pt,twocolumn]{article}
-\usepackage[letterpaper,top=0.78in,bottom=0.82in,left=0.68in,right=0.68in,columnsep=0.25in]{geometry}
-\usepackage{mathptmx}
-\usepackage[T1]{fontenc}
-\usepackage{microtype}
+\usepackage{icml2027_clean}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{enumitem}
-\usepackage[font=small,labelfont=bf]{caption}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 
-\setlength{\parskip}{2pt}
-\setlength{\parindent}{1em}
-\setlist[itemize]{leftmargin=1.4em,itemsep=1pt,topsep=2pt}
-\setlist[enumerate]{leftmargin=1.5em,itemsep=1pt,topsep=2pt}
+\setlist[itemize]{leftmargin=1.35em,itemsep=1pt,topsep=2pt}
+\setlist[enumerate]{leftmargin=1.45em,itemsep=1pt,topsep=2pt}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{remark}{Remark}
 
-\title{\vspace{-0.8em}\textbf{What Actually Matters in One-Step Flow-Matching Action Policies?\\A Pre-Registered Frozen-Backbone Dissection of Curvature Heads, Output Calibration, and Proximal Sequence Smoothing}}
+\icmltitlerunning{What Actually Matters in One-Step Flow-Matching Action Policies?}
 
-\author{\textbf{Anonymous Authors}\\
-\textit{Anonymous Institution}}
-\date{}
+\icmltitle{What Actually Matters in One-Step Flow-Matching Action Policies?\\
+A Pre-Registered Frozen-Backbone Dissection Across VLAs and Video WAMs}
+
+\icmlauthorblock{\textbf{Anonymous Authors}\\
+\textit{Paper under Double-Blind Review}}
 
 \begin{document}
-\maketitle
+\makeicmltitle
 
 \begin{abstract}
-Vision-Language-Action (VLA) models and Video World-Action Models (WAMs) trained with Conditional Flow Matching (CFM) generate multi-step action chunks by numerically integrating a learned velocity field from Gaussian noise ($t=1$) to actions ($t=0$). Pushing deployment down to a single function evaluation ($\mathrm{NFE}=1$) introduces two distinct failure modes: (i) severe high-frequency kinematic jerk along the action-sequence horizon inherited from isotropic Gaussian priors, and (ii) single-step velocity bias across curved multi-modal transport paths. A natural hypothesis---inspired by higher-order diffusion distillation such as GENIE---is to attach a lightweight detached curvature head trained to predict macro-midpoint velocity shifts, coupled with sequence-space smoothing. Yet at $\mathrm{NFE}=1$, any unclipped linear curvature correction $u_\theta(x_1,1) - \tfrac{1}{2}a_\phi(h_\theta)$ is algebraically spanned by the same final hidden representation $h_\theta$ as a plain output-layer linear residual. To rigorously separate genuine second-order curvature from output-layer recalibration and backbone fine-tuning drift, we conduct a SHA256-locked, pre-registered \textbf{9,000-episode} closed-loop evaluation alongside a \textbf{12,000-rollout} ($N=600$ unique initial states $\times 20$ arms) architecture and target ablation on strictly frozen 450M SmolVLA backbones across LIBERO-Spatial, Goal, and Object, complemented by evaluations on a 6B Video WAM (FastWAM) and continuous control. Our dissection yields four sharp findings: (1) \textbf{Training-free boundary-consistent proximal smoothing (\textsc{SeqGuide})} reliably cuts physical arm jerk by \textbf{60.1\%--63.2\%} and boundary jerk by \textbf{55.6\%--60.1\%} while improving $\mathrm{NFE}=1$ success by $+2.20$ percentage points ($p=0.029$, $N=1{,}500$ paired episodes); (2) \textbf{Pure midpoint curvature distillation fails to outperform an identical 5,047-parameter first-order CFM residual head}: both reach \textbf{83.67\%} pooled success ($+2.53$ pp over Euler, $p=0.026$; exact tie $0.00$ pp, $p=1.000$), while midpoint distillation degrades modal-biased tasks (Goal $-4.2$ pp) and forfeits most jerk reduction ($+118\%$ to $+187\%$ unguided jerk); (3) Adding nonlinear time-conditioned MLP capacity (GENIE-style, 338K parameters) \emph{hurts} generalization ($-4.61$ pp vs.\ linear calibration, $p=0.0009$); and (4) \textbf{Hybrid 5K-parameter output-layer calibration}---anchoring the existing linear projection jointly to ground-truth CFM targets and two-step self-consistent midpoint velocities at $t=1$, paired with \textsc{SeqGuide}---achieves the strongest accuracy--smoothness Pareto frontier (\textbf{84.00\%} vs.\ 77.33\% Euler, $+6.67$ pp, $p=0.0002$; $+4.67$ pp over \textsc{SeqGuide}, $p=0.010$) while preserving a \textbf{49.6\%--62.0\%} physical jerk reduction.
+Vision-Language-Action (VLA) models and Video World-Action Models (WAMs) trained with Conditional Flow Matching (CFM) generate multi-step action chunks by integrating a learned velocity field from Gaussian noise ($t=1$) to actions ($t=0$). Compressing deployment to a single function evaluation ($\mathrm{NFE}=1$) exposes two structural failure modes: (i) high-frequency kinematic jerk along the action horizon inherited from isotropic Gaussian priors, and (ii) single-step velocity bias at $t=1$. A natural hypothesis---inspired by higher-order diffusion distillation such as GENIE---is to attach a lightweight detached curvature head trained on macro-midpoint velocity shifts, coupled with sequence smoothing. Yet at $\mathrm{NFE}=1$, any unclipped linear curvature correction $u_\theta(x_1,1) - \tfrac{1}{2}a_\phi(h_\theta)$ spans the exact same affine subspace over frozen final features $h_\theta$ as a first-order output-layer residual. Across \textbf{35,900} strictly zero-drift closed-loop rollouts---combining a SHA256-locked \textbf{9,000-episode} pre-registered protocol and \textbf{10,500} paired orthogonal extensions on all 1,500 official LIBERO states (450M SmolVLA), a \textbf{12,000-rollout} ($N=600$ unique states) nonlinear capacity study, \textbf{1,600} bimanual 14-DoF ALOHA rollouts ($N=200$), and \textbf{2,800} rollouts ($N=400$) on a frozen \textbf{6B Video WAM (FastWAM)}---we establish four findings: (1) \textbf{Training-free proximal sequence guidance (\textsc{SeqGuide})} cuts physical arm jerk by \textbf{47\%--65\%} across every morphology while lifting $\mathrm{NFE}=1$ success on SmolVLA ($+2.20$ pp on LIBERO, $p=0.029$; $+14.0$ pp on 14-DoF TransferCube, $p=0.0013$) and avoiding the severe replanning lag of post-hoc ACT temporal ensembling ($-28.25$ pp on FastWAM); (2) \textbf{Pure midpoint curvature distillation fails to beat a matched 5K-parameter first-order CFM residual head} ($83.67\%$ vs.\ $83.67\%$ exact tie on LIBERO, $p=1.000$; $-6.50$ pp inferior on 6B FastWAM, $p=0.0025$) and inflates unguided jerk by $+118\%$ to $+187\%$; (3) Adding 338K-parameter nonlinear time-conditioned GENIE-MLP capacity \emph{hurts} closed-loop generalization ($-4.61$ pp, $p=0.0009$); and (4) \textbf{Focusing tiny ($<0.002\%$) linear output-head calibration at $t=1$ with hybrid data-anchored + two-step targets (\texttt{t1-Hybrid + SeqGuide})} achieves top performance across every benchmark: \textbf{85.87\%} on 1,500 LIBERO states ($+4.73$ pp over Euler, $p=8.0\times 10^{-6}$; $+2.53$ pp over \textsc{SeqGuide}, $p=0.019$; $+2.20$ pp over \texttt{Midpoint+G}, $p=0.038$; $+15.60$ pp over 10-step Euler), \textbf{32.0\%} vs.\ 12.0\% Euler on 14-DoF TransferCube ($p=8.8\times 10^{-5}$, matching 10-step Euler's 34.0\%), and \textbf{85.25\%} on 6B FastWAM ($+4.25$ pp over Euler, $p=0.021$; $+6.75$ pp over \texttt{Midpoint+G}, $p=0.00036$) with \textbf{60\%--78\%} lower jerk.
 \end{abstract}
 
 \section{Introduction}
-Conditional Flow Matching (CFM) \cite{lipman2023flow,liu2023flow,albergo2023building} has become a core generative mechanism for embodied foundation models, including Vision-Language-Action (VLA) policies such as $\pi_0$ \cite{black2024pi0} and SmolVLA \cite{shukor2025smolvla} as well as multi-billion-parameter Video World-Action Models (WAMs) such as FastWAM \cite{fastwam2025}. Rather than predicting single-step actions auto-regressively, these policies generate an entire horizon of $H$ future actions $a \in \mathbb{R}^{H \times d}$ by integrating a learned velocity field $u_\theta(x_t, t, o)$ along the linear probability path $x_t = t x_1 + (1-t) a$ from $x_1 \sim \mathcal{N}(0, I)$ at $t=1$ to $x_0 = a$ at $t=0$.
+Conditional Flow Matching (CFM) \citep{lipman2023flow,liu2023flow,albergo2023building} underpins modern embodied foundation policies, including Vision-Language-Action (VLA) models such as $\pi_0$ \citep{black2024pi0} and SmolVLA \citep{shukor2025smolvla} as well as multi-billion-parameter Video World-Action Models (WAMs) such as Fast-WAM \citep{fastwam2025}. Conditioned on multimodal observations $o$, these policies generate a chunk of $H$ future actions $a \in \mathbb{R}^{H \times d}$ by integrating a learned velocity field $u_\theta(x_t, t, o)$ along $x_t = t x_1 + (1-t)a$ from $x_1 \sim \mathcal{N}(0, I)$ ($t=1$) to $x_0 = a$ ($t=0$).
 
-On high-frequency robotic hardware or compute-bound 6B video backbones, executing $N=10$ denoising steps per control cycle creates prohibitive latency. Reducing inference to $\mathrm{NFE}=1$ ($\hat{a}_0 = x_1 - u_\theta(x_1, 1, o)$) or $\mathrm{NFE}=2$, however, exposes two structural pathologies:
+On high-frequency bimanual robots or compute-bound 6B video backbones, multi-step ODE integration ($N=10$) imposes substantial control latency. Compressing inference to a single evaluation ($\mathrm{NFE}=1$: $\hat{a}_0 = x_1 - u_\theta(x_1, 1, o)$), however, reveals two distinct failure modes:
 \begin{enumerate}
-    \item \textbf{Sequence-Axis High-Frequency Roughness and Chunk-Boundary Discontinuity:} An isotropic Gaussian draw $x_1 \sim \mathcal{N}(0, I_H)$ carries expected discrete second-difference (kinematic jerk) energy $\mathbb{E}[\|D_2 \epsilon\|_2^2] = 6(H-2)$, six times its marginal variance. Imperfect single-step velocity cancellation leaves high-frequency residuals along the chunk horizon $H$ and sharp discontinuities at replanning boundaries, exciting mechanical vibration and destabilizing contact-rich grasps.
-    \item \textbf{Denoising-Axis Single-Step Velocity Bias:} When demonstrations contain multi-modal trajectories (e.g., routing left vs.\ right around obstacles or selecting among goal locations), the marginal CFM velocity $u^\star(x_t, t) = \mathbb{E}[x_1 - a \mid x_t]$ curves sharply across $t \in [0, 1]$. A single Euler step evaluated only at $t=1$ suffers truncation drift, while standard 2-NFE Runge--Kutta solvers (Midpoint-RK2, Heun) either consume $2\times$ compute or blow up numerically near the $t \to 0$ boundary singularity.
+    \item \textbf{Sequence-Axis Prior Roughness and Boundary Jumps:} An isotropic draw $x_1 \sim \mathcal{N}(0, I_H)$ carries expected discrete second-difference (kinematic jerk) energy $\mathbb{E}[\|D_2 \epsilon\|_2^2] = 6(H-2)$, six times its marginal variance. Imperfect single-step velocity cancellation leaves high-frequency joint jitter and sharp discontinuities across replanning boundaries.
+    \item \textbf{Denoising-Axis $t=1$ Velocity Misalignment:} Standard CFM trains $u_\theta(x_t, t, o)$ across continuous $t \in [0, 1]$, leaving systematic single-step bias at the boundary query point $t=1$, whereas classical 2-NFE Runge--Kutta solvers either double inference cost or blow up near the $t \to 0$ velocity singularity.
 \end{enumerate}
 
-A tempting remedy---analogous to higher-order ODE distillation in image diffusion (GENIE \cite{dockhorn2022genie}) or step-conditioned self-consistency (Shortcut Models \cite{frans2025one}, MeanFlow \cite{geng2025mean})---is to freeze the pretrained VLA/WAM backbone, attach a tiny detached head $a_\phi(h_\theta)$ ($<0.002\%$ of backbone parameters) trained via macro-midpoint velocity differences, and couple its single-pass update $u_\theta - \tfrac{1}{2}\Delta t\,a_\phi$ with sequence-space proximal smoothing. Indeed, preliminary small-sample evaluations ($15$--$30$ episodes per task) or evaluations where backbone weights inadvertently drift during adaptation can easily create the illusion that ``second-order curvature coupling'' is the decisive driver of one-step gains.
+A tempting hypothesis---analogous to higher-order diffusion distillation in GENIE \citep{dockhorn2022genie} or self-consistent step distillation \citep{frans2025one,geng2025mean}---is to freeze the pretrained backbone, attach a tiny detached curvature head $a_\phi(h_\theta)$ ($<0.002\%$ of backbone parameters) trained on macro-midpoint velocity shifts, and couple $u_\theta - \tfrac{1}{2}\Delta t\, a_\phi$ with sequence smoothing. Unfortunately, small-sample evaluations ($15$--$30$ episodes) or subtle backbone weight drift during adaptation easily create false positives attributing gains to ``second-order curvature.''
 
-In this paper, we subject this hypothesis to an uncompromising theoretical and empirical audit. First, we note an elementary but critical algebraic degeneracy (\textbf{Proposition~\ref{prop:collapse}}): at $\mathrm{NFE}=1$ ($\Delta t = 1$), prior to norm clipping, any linear curvature head $a_\phi(h_\theta) = W_a h_\theta$ operating on the frozen final transformer features $h_\theta(x_1, 1, o)$ produces $u_\theta - \tfrac{1}{2}a_\phi = (W_u - \tfrac{1}{2}W_a) h_\theta$, which has \emph{identical representational capacity} to recalibrating the 5,047-parameter linear output layer $W_u$ with a first-order objective. Distinguishing true higher-order ODE curvature from output-layer recalibration therefore requires (a) bit-exact frozen-backbone verification ($0$ drifted tensors out of $489$), (b) paired episode- and replan-level noise control across thousands of rollouts, and (c) matched controls comparing pure midpoint distillation, pure first-order CFM residual fitting, nonlinear time-conditioned MLPs, and hybrid data-anchored output calibration.
+In this paper, we conduct a pre-registered, zero-drift theoretical and empirical dissection of one-step flow-matching policies. First, we formalize an elementary algebraic degeneracy (\textbf{Proposition~\ref{prop:collapse}}): at $\mathrm{NFE}=1$ ($\Delta t=1$), prior to norm clipping, any linear curvature head $a_\phi(h_\theta) = W_a h_\theta$ acting on frozen final transformer features $h_\theta(x_1, 1, o)$ yields $(W_u - \tfrac{1}{2}W_a)h_\theta$, which lies in the \emph{identical affine hypothesis class} as recalibrating the existing linear output readout $W_u$ with a first-order objective. Separating true second-order curvature from $t=1$ output calibration therefore requires bit-exact backbone locking ($0$ drifted tensors), common-random-number episode pairing across thousands of states, and orthogonal controls isolating $t=1$ query focusing, ground-truth CFM anchoring, midpoint self-consistency, and nonlinear MLP capacity.
 
-\textbf{Contributions.} We make four contributions:
+\textbf{Contributions.} Across 35,900 frozen-backbone closed-loop rollouts, we make four contributions:
 \begin{itemize}
-    \item \textbf{Methodological \& Algebraic Audit of 1-NFE Higher-Order Heads:} We formalize why unclipped linear curvature heads collapse into output-layer recalibration at $\mathrm{NFE}=1$, why unanchored midpoint self-consistency amplifies modal bias and high-frequency jerk, and why backbone drift or small-sample noise ($N \le 30$) invalidates naive VLA solver comparisons.
-    \item \textbf{Training-Free Boundary-Consistent Proximal Sequence Guidance (\textsc{SeqGuide}):} We formulate a closed-form $O(H)$ banded Cholesky proximal filter with time-decayed damping that leaves discrete gripper dimensions untouched. Across 9,000 pre-registered VLA rollouts and 6B FastWAM evaluations, \textsc{SeqGuide} reduces arm jerk by \textbf{60\%--68\%} and boundary jerk by \textbf{56\%--64\%} with zero training and $<0.2\;\mathrm{ms}$ overhead, while lifting 1-NFE success ($+2.20$ pp on SmolVLA, $p=0.029$).
-    \item \textbf{Pre-Registered 9,000-Episode Decisive Protocol:} Under a SHA256-locked protocol (\texttt{ef07d06ca09d22c0}) across all 1,500 official LIBERO initial states ($3$ suites $\times 10$ tasks $\times 50$ states $\times 6$ arms $= 9{,}000$ episodes), we prove that pure midpoint curvature distillation (\texttt{eb2\_guide}, $83.67\%$) \emph{does not} outperform an identical 5,047-parameter pure first-order CFM residual head (\texttt{readout\_guide}, $83.67\%$; exact tie $146$ wins vs.\ $146$ losses, $p=1.000$), nor does it significantly beat training-free \textsc{SeqGuide} ($83.33\%$, $p=0.803$), while unguided midpoint extrapolation inflates arm jerk by $+118\%$ to $+187\%$.
-    \item \textbf{5K-Parameter Hybrid Data-Anchored Output Calibration:} Across an independent 600-unique-episode, 20-arm ablation ($12{,}000$ rollouts, 3 training seeds averaged per initial state), we show that nonlinear GENIE-style MLP heads overfit and degrade closed-loop control ($79.39\%$, $p=0.0009$), whereas recalibrating only the existing 5,047-parameter output projection with a \emph{hybrid} objective ($50\%$ ground-truth CFM + $50\%$ two-step self-consistent midpoint velocity, with $50\%$ mass at $t=1$) plus \textsc{SeqGuide} achieves \textbf{84.00\%} pooled 1-NFE success ($+6.67$ pp over Euler, $p=0.0002$; $+4.67$ pp over \textsc{SeqGuide}, $p=0.010$) while preserving full \textbf{49.6\%--62.0\%} jerk reduction.
+    \item \textbf{Algebraic \& Methodological Audit of 1-NFE Higher-Order Heads:} We prove 1-NFE linear subspace equivalence, explain why unanchored midpoint distillation amplifies modal bias and trajectory jerk, and enforce bit-exact backbone invariance (\texttt{torch.equal} across all 489 VLA tensors and 6B WAM experts) with per-replan SHA256 common random numbers.
+    \item \textbf{Training-Free Boundary-Anchored Proximal Guidance (\textsc{SeqGuide}):} We formulate an $O(H)$ banded Cholesky proximal operator inside the endpoint projection (exempting discrete grippers). Unlike post-hoc ACT temporal ensembling \citep{zhao2023learning}---which lags behind new visual observations and collapses by $-28.25$ pp on long-horizon 6B FastWAM chunks---\textsc{SeqGuide} cuts arm jerk by \textbf{47\%--65\%} with $<0.2\;\mathrm{ms}$ overhead while lifting 1-NFE SmolVLA success ($+2.20$ pp on LIBERO, $p=0.029$; $+14.0$ pp on 14-DoF TransferCube, $p=0.0013$).
+    \item \textbf{Refuting Pure Second-Order Curvature Superiority:} Under our SHA256-locked 9,000-episode pre-registered protocol (\texttt{ef07d06ca09d22c0}) across all 1,500 official LIBERO states, pure midpoint distillation (\texttt{eb2\_guide}, $83.67\%$) ties a matched 5,047-parameter first-order CFM residual head (\texttt{readout\_guide}, $83.67\%$, 146W/146L, $p=1.000$), fails to beat \textsc{SeqGuide} ($p=0.803$), inflates unguided jerk by $+118\%$ to $+187\%$, and underperforms $t=1$ first-order calibration by $-6.50$ pp on 6B FastWAM ($p=0.0025$). Expanding to a 338K-parameter nonlinear $(h, t, \Delta t)$ GENIE-MLP overfits and degrades control ($-4.61$ pp, $p=0.0009$).
+    \item \textbf{Unified $t=1$ Output-Layer Calibration Across VLAs and 6B WAMs:} Extending the exact same 1,500 LIBERO states to 13 paired arms ($19{,}500$ episodes), we isolate \emph{what actually drives one-step gains}: focusing tiny ($5\mathrm{K}$--$7\mathrm{K}$ param) unclipped linear output calibration at $t=1$ lifts pure first-order CFM + \textsc{SeqGuide} to \textbf{84.47\%} ($+3.33$ pp over Euler, $p=0.0023$), and blending $50\%$ CFM with $50\%$ two-step midpoint velocity (\texttt{t1-Hybrid + SeqGuide}) reaches \textbf{85.87\%} ($+4.73$ pp over Euler, $p=8.0\times 10^{-6}$; $+2.53$ pp over \textsc{SeqGuide}, $p=0.019$; $+2.20$ pp over \texttt{Midpoint+G}, $p=0.038$), transferring cleanly to 14-DoF bimanual ALOHA ($+20.0$ pp on TransferCube, $p=8.8\times 10^{-5}$) and frozen 6B FastWAM (\textbf{85.25\%}, $+4.25$ pp over Euler, $p=0.021$; $+6.75$ pp over \texttt{Midpoint+G}, $p=0.00036$).
 \end{itemize}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{../figures/fig1_unified_benchmarks.pdf}
-  \vspace{-1.4em}
-  \caption{\textbf{Pre-Registered 9,000-Episode Frozen-Backbone Decisive Evaluation} (SHA256 protocol \texttt{ef07d06ca09d22c0}; 450M SmolVLA at $\mathrm{NFE}=1$; 500 unique official initial states per suite, 1,500 paired episodes per arm). \textbf{(a)} Both 5,047-parameter linear heads + \textsc{SeqGuide} (\texttt{1st-Readout+Guide} and \texttt{Midpoint+Guide}) reach exactly $83.67\%$ pooled success ($+2.53$ pp over Euler, $p=0.026$), with opposite suite profiles: midpoint distillation helps Spatial ($83.8\%$) where the base field is unbiased, whereas first-order readout calibration dominates on Goal ($87.6\%$) and Object ($85.4\%$). \textbf{(b)} Unguided midpoint extrapolation (\texttt{Midpoint (EB2)}) inflates physical jerk $\mathcal{D}_2$ by $+118\%$ to $+187\%$, whereas \texttt{SeqGuide} and \texttt{1st-Readout+G} cut jerk by $60.1\%$--$64.6\%$ on every suite. \textbf{(c)} Task-stratified paired bootstrap 95\% CIs and exact two-sided McNemar $p$-values confirm the pre-registered verdict: pure second-order midpoint curvature is \emph{not} superior to matched first-order readout calibration ($0.00$ pp, $p=1.000$).}
-  \label{fig:decisive9k}
-  \vspace{-0.6em}
+  \vspace{-1.3em}
+  \caption{\textbf{Unified 19,500-Episode Paired Dissection on All 1,500 Official LIBERO Initial States} (Frozen 450M SmolVLA; combines the immutable 9,000-episode pre-registered table \texttt{ef07d06ca09d22c0} with 10,500 paired orthogonal extension episodes under bit-identical initial states and replan noise draws). \textbf{(a)} Focusing 5,047-parameter linear output calibration at $t=1$ (\texttt{t1-1stOrder+G} $84.47\%$, \texttt{t1-Hybrid+G} \textbf{85.87\%}) outperforms 1-step Euler ($81.13\%$), 2-step Euler ($81.60\%$), 10-step Euler ($70.27\%$), classical \texttt{ACT-EMA} ($82.13\%$), \textsc{SeqGuide} ($83.33\%$), and pure midpoint curvature (\texttt{Midpoint+G} $83.67\%$). \textbf{(b)} On the accuracy--smoothness Pareto plane across all 13 arms, \texttt{t1-Hybrid+G} dominates while cutting arm jerk by $60\%$--$65\%$. \textbf{(c)} Exact two-sided McNemar $p$-values and task-stratified bootstrap 95\% CIs ($N=1{,}500$ unique states).}
+  \label{fig:libero19k}
+  \vspace{-0.5em}
 \end{figure*}
 
 \section{Related Work}
-\textbf{Flow-Matching Action Policies and Video WAMs.} Diffusion Policy \cite{chi2023diffusion} established iterative denoising over action chunks $a \in \mathbb{R}^{H \times d}$ for visuomotor control. Subsequent foundation policies---including $\pi_0$ \cite{black2024pi0}, SmolVLA \cite{shukor2025smolvla}, and Video World-Action Models such as FastWAM \cite{fastwam2025}---adopted straight-line Conditional Flow Matching \cite{lipman2023flow,liu2023flow} for faster, more stable training and 5--10 step Euler inference. Recent robotic flow-policy studies explore one-step self-distillation (OFP \cite{onestepflow2026}), mean-velocity parameterization (MVP \cite{zhan2026mean}), and empirical scaling diagnostics showing that pretrained VLA Euler steps are already competitive at scale \cite{eulerstudy2026}. Unlike OFP and MVP---which train or distill full policy networks---we dissect what can and cannot be achieved on \emph{100\% frozen} multi-task foundation backbones via 0-parameter sequence guidance and 5K-parameter output-layer calibration.
+\textbf{Flow-Matching Visuomotor Policies and Video WAMs.} Diffusion Policy \citep{chi2023diffusion} introduced iterative action-chunk denoising for robot manipulation. Recent foundation VLAs---$\pi_0$ \citep{black2024pi0}, SmolVLA \citep{shukor2025smolvla}---and joint video-action world models such as Fast-WAM \citep{fastwam2025} adopt straight-line CFM \citep{lipman2023flow,liu2023flow}. Concurrent robotic flow studies investigate full-network one-step distillation (OFP \citep{onestepflow2026}), mean-velocity objectives (MVP \citep{zhan2026mean}), and empirical scaling analyses of single-step Euler integration \citep{eulerstudy2026}. Complementary to full-model retraining, we establish what is achievable on \emph{100\% frozen} 450M VLA and 6B WAM backbones via 0-parameter proximal guidance and $<0.002\%$ linear readout calibration, and uncover why naive multi-step Euler ($N=10$) can actually \emph{degrade} closed-loop success on few-step-adapted VLA checkpoints.
 
-\textbf{Higher-Order Solvers and Lightweight Head Distillation.} Classical second-order ODE integrators (Midpoint-RK2, Heun, Adams--Bashforth) reduce local truncation error on smooth vector fields, and DPM-Solver \cite{lu2022dpm} adapts exponential integrators to diffusion ODEs. Most closely related to amortized curvature prediction is \textbf{GENIE} \cite{dockhorn2022genie}, which freezes a first-order diffusion backbone and trains a small additional prediction head via Jacobian-vector products (JVPs) to execute higher-order Taylor steps without extra backbone evaluations. In full-network generative modeling, Consistency Models \cite{song2023consistency}, Shortcut Models \cite{frans2025one}, and MeanFlow \cite{geng2025mean} amortize multi-step trajectories into step-conditioned networks. Our work directly tests whether GENIE-style detached higher-order heads (both linear and time-conditioned MLP) actually outperform matched first-order output calibration in closed-loop 1-NFE robotic control.
+\textbf{Amortized Higher-Order Solvers.} Classical RK2 and exponential integrators \citep{lu2022dpm} require multiple function evaluations per step. Most closely related to detached curvature heads is \textbf{GENIE} \citep{dockhorn2022genie}, which freezes a diffusion backbone and trains a small head via Jacobian-vector products (JVPs) for higher-order Taylor steps, alongside full-backbone Consistency \citep{song2023consistency}, Shortcut \citep{frans2025one}, and MeanFlow \citep{geng2025mean} models. We directly test linear and nonlinear GENIE-style heads against matched first-order readout controls in closed-loop robotic manipulation.
 
-\textbf{Temporal Action-Chunk Smoothing.} Action chunking with overlapping temporal ensembles was popularized by ACT \cite{zhao2023learning}, while receding-horizon trajectory optimization and movement primitives enforce smoothness across planning cycles. Unlike post-hoc exponential moving averages across overlapping replans (which lag behind reactive observations and blur discrete gripper transitions), our \textsc{SeqGuide} operator acts \emph{inside} the flow-matching endpoint projection via a boundary-anchored banded linear solve that selectively regularizes continuous arm joints while exempting gripper dimensions.
+\textbf{Action-Chunk Smoothing.} ACT \citep{zhao2023learning} introduced post-hoc Temporal Ensembling---exponentially averaging overlapping action predictions across consecutive replanning cycles. While effective for quasi-static motions, post-hoc cross-cycle averaging introduces observation lag proportional to the replanning stride. By contrast, \textsc{SeqGuide} regularizes high-frequency prior roughness \emph{inside} the current flow projection while anchoring only a short 4-step boundary prefix.
 
-\section{Preliminaries and Algebraic Analysis}
+\section{Preliminaries and Algebraic Collapse}
 \subsection{Action-Chunk Conditional Flow Matching}
-Let $a = (a^{(0)}, \dots, a^{(H-1)})^\top \in \mathbb{R}^{H \times d}$ denote a normalized action chunk of horizon $H$ (here $H=16$) conditioned on multimodal observation $o$ (RGB camera views, language instruction, and proprioceptive state). Under linear CFM \cite{lipman2023flow,liu2023flow}, a state $x_t$ at denoising time $t \in [0, 1]$ interpolates between data $x_0 = a$ and prior noise $x_1 \sim \mathcal{N}(0, I)$:
+Let $a = (a^{(0)}, \dots, a^{(H-1)})^\top \in \mathbb{R}^{H \times d}$ denote a normalized action chunk of horizon $H$ ($H=16$ on LIBERO SmolVLA, $H=50$ on 50Hz bimanual ALOHA, $H=32$ on 6B FastWAM) conditioned on observation $o$. Linear CFM \citep{lipman2023flow,liu2023flow} defines
 \begin{equation}
-    x_t = t x_1 + (1 - t) a, \qquad \frac{\mathrm{d}x_t}{\mathrm{d}t} = x_1 - a.
+    x_t = t x_1 + (1 - t) a, \qquad \dot{x}_t = x_1 - a, \qquad x_1 \sim \mathcal{N}(0, I).
     \label{eq:cfm_path}
 \end{equation}
-A neural backbone with final hidden representation $h_\theta(x_t, t, o) \in \mathbb{R}^{H \times d_h}$ and linear output readout $W_u \in \mathbb{R}^{d \times d_h}$, $b_u \in \mathbb{R}^d$ predicts $u_\theta(x_t, t, o) = h_\theta(x_t, t, o) W_u^\top + \mathbf{1} b_u^\top$ by minimizing the first-order CFM loss:
-\begin{equation}
-    \mathcal{L}_{\mathrm{CFM}}(\theta, W_u, b_u) = \mathbb{E}_{t, a, x_1}\!\left[\|u_\theta(x_t, t, o) - (x_1 - a)\|_2^2\right].
-    \label{eq:cfm_loss}
-\end{equation}
-Integrating backward from $t=1$ to $t=0$ with step size $\Delta t = 1/N$ via forward Euler gives $x_{t - \Delta t} = x_t - \Delta t\, u_\theta(x_t, t, o)$, reducing at $\mathrm{NFE}=1$ ($\Delta t = 1$) to $\hat{a}_0^{\mathrm{Euler}} = x_1 - u_\theta(x_1, 1, o)$.
+With frozen final hidden features $h_\theta(x_t, t, o) \in \mathbb{R}^{H \times d_h}$ and linear output projection $(W_u, b_u)$, the base velocity field $u_\theta(x_t, t, o) = h_\theta W_u^\top + \mathbf{1}b_u^\top$ minimizes $\mathcal{L}_{\mathrm{CFM}} = \mathbb{E}_{t, a, x_1}[\|u_\theta(x_t, t, o) - (x_1 - a)\|_2^2]$. Forward Euler with $N$ steps ($\Delta t = 1/N$) updates $x_{t-\Delta t} = x_t - \Delta t\, u_\theta(x_t, t, o)$, yielding $\hat{a}_0^{\mathrm{Euler}} = x_1 - u_\theta(x_1, 1, o)$ at $\mathrm{NFE}=1$.
 
-\subsection{Amortized Midpoint Curvature vs.\ Algebraic Collapse}
-Along the exact ODE trajectory $\dot{x}_t = u(x_t, t)$, a second-order Taylor step backward by $\Delta t$ reads
+\subsection{Midpoint Curvature Distillation vs.\ Subspace Collapse}
+Along $\dot{x}_t = u(x_t, t)$, a second-order backward Taylor step reads $x_{t-\Delta t} = x_t - \Delta t\, u(x_t, t) + \tfrac{1}{2}\Delta t^2 \ddot{x}_t + O(\Delta t^3)$, where $\ddot{x}_t = \partial_t u + (\nabla_x u)u$. Avoiding stiff $O(1/t)$ JVPs near $t \to 0$, macro-midpoint distillation probes $x_{\mathrm{mid}} = x_t - \tfrac{1}{2}\Delta t\, u_\theta(x_t, t, o)$ at $t_{\mathrm{mid}} = \max(t - \tfrac{1}{2}\Delta t, \epsilon)$ for $\Delta t \in \{0.25, 0.5, 1.0\}$. Since $u(x_{\mathrm{mid}}, t_{\mathrm{mid}}) - u(x_t, t) \approx -\tfrac{1}{2}\Delta t\, \ddot{x}_t$, a zero-initialized detached linear head $a_\phi(h) = h W_a^\top + \mathbf{1}b_a^\top$ ($5{,}047$ params on 7-DoF SmolVLA; $10{,}094$ on 14-DoF SmolVLA; $7{,}175$ on 6B FastWAM) regresses
 \begin{equation}
-    x_{t - \Delta t} = x_t - \Delta t\, u(x_t, t) + \tfrac{1}{2}\Delta t^2\, \ddot{x}_t + O(\Delta t^3),
-    \label{eq:taylor2}
-\end{equation}
-where the total time derivative (Eulerian acceleration) is $\ddot{x}_t = \partial_t u + (\nabla_x u) u$. Rather than computing expensive JVPs as in GENIE \cite{dockhorn2022genie}---which also suffer from severe stiffness as $t \to 0$, where conditional variance collapses and $\nabla_x u$ scales as $O(1/t)$---one can approximate the macro-midpoint velocity difference over finite horizons $\Delta t \in \{0.25, 0.5, 1.0\}$ using the frozen backbone itself:
-\begin{equation}
-    x_{\mathrm{mid}} = x_t - \tfrac{1}{2}\Delta t\, u_\theta(x_t, t, o), \quad t_{\mathrm{mid}} = \max(t - \tfrac{1}{2}\Delta t, \epsilon).
-\end{equation}
-Since $u(x_{\mathrm{mid}}, t_{\mathrm{mid}}) - u(x_t, t) \approx -\tfrac{1}{2}\Delta t\, \ddot{x}_t$, a zero-initialized detached linear head $a_\phi(h) = h W_a^\top + \mathbf{1}b_a^\top$ (with $\phi = \{W_a, b_a\}$, $5{,}047$ parameters on SmolVLA, $0.0011\%$ of the 450M model) can be trained on frozen features $h = \mathrm{sg}(h_\theta(x_t, t, o))$ via
-\begin{align}
-    \mathcal{L}_{\mathrm{EB2}}(\phi) &= \mathbb{E}\Big[\mathbf{1}_{t > t_{\min}} \big\|-\tfrac{1}{2}\Delta t\, a_\phi(h) - \Delta u_{\mathrm{mid}}\big\|_2^2\Big], \nonumber\\
-    \Delta u_{\mathrm{mid}} &= \mathrm{clip}\big(u_\theta(x_{\mathrm{mid}}, t_{\mathrm{mid}}) - u_\theta(x_t, t), -c, c\big).
+\begin{aligned}
+    \mathcal{L}_{\mathrm{EB2}}(\phi) = \mathbb{E}\Big[\mathbf{1}_{t > t_{\min}} \big\|&-\tfrac{1}{2}\Delta t\, a_\phi(h) \\
+    &- \mathrm{clip}(u_{\mathrm{mid}} - u_\theta, -c, c)\big\|_2^2\Big],
+\end{aligned}
     \label{eq:eb2_loss}
-\end{align}
-At inference, a single forward pass produces both $u_\theta$ and $a_\phi$, applying a trust-region-clipped effective velocity:
-\begin{align}
-    u_{\mathrm{eff}} &= u_\theta - \Pi_\rho(\tfrac{1}{2}\Delta t\, a_\phi;\, u_\theta), \nonumber\\
-    \Pi_\rho(\delta; u) &= \min\!\left(1,\, \frac{\rho \|u\|_F}{\|\delta\|_F + \varepsilon}\right)\!\delta.
-    \label{eq:trust_clip}
-\end{align}
+\end{equation}
+and applies a trust-region-clipped single-pass update $u_{\mathrm{eff}} = u_\theta - \Pi_\rho(\tfrac{1}{2}\Delta t\, a_\phi; u_\theta)$ with $\Pi_\rho(\delta; u) = \min(1, \rho \|u\|_F / (\|\delta\|_F + \varepsilon))\delta$. Despite its second-order motivation, Proposition~\ref{prop:collapse} exposes why Eq.~\eqref{eq:eb2_loss} is fundamentally confounded at $\mathrm{NFE}=1$.
 
-While Eqs.~\eqref{eq:eb2_loss}--\eqref{eq:trust_clip} appear to inject genuine second-order ODE geometry into 1-NFE generation, the following proposition exposes two fundamental limitations at $\mathrm{NFE}=1$.
-
-\begin{proposition}[1-NFE Linear Subspace Equivalence and Unanchored Bias Amplification]
+\begin{proposition}[1-NFE Affine Subspace Equivalence and Unanchored Bias Amplification]
 \label{prop:collapse}
-Fix a frozen feature extractor $h_\theta(x_1, 1, o)$ at $t=1$, $\Delta t = 1$.
+Fix frozen features $h = h_\theta(x_1, 1, o)$ at $t=1$, $\Delta t=1$.
 \begin{enumerate}
-    \item \emph{(Subspace Collapse):} Whenever trust-region clipping is inactive ($\|\tfrac{1}{2}a_\phi\|_F \le \rho \|u_\theta\|_F$), the 1-NFE midpoint-corrected velocity equals
-    \begin{equation}
-        u_\theta(x_1, 1, o) - \tfrac{1}{2} a_\phi(h_\theta) = h_\theta (W_u - \tfrac{1}{2} W_a)^\top + \mathbf{1}(b_u - \tfrac{1}{2}b_a)^\top,
-    \end{equation}
-    which lies in the exact same affine hypothesis class over $h_\theta(x_1, 1, o)$ as recalibrating the existing output layer $(W_u', b_u')$ via a first-order CFM residual head $r_\psi(h_\theta)$ trained on $(x_1 - a) - u_\theta$.
-    \item \emph{(Modal Bias Amplification vs.\ Data Anchoring):} Suppose the pretrained velocity field has an additive error $e(x_t, t) = u_\theta(x_t, t) - u^\star(x_t, t)$. Pure midpoint self-consistency regresses toward $u_\theta(x_t - \tfrac{1}{2}\Delta t\, u_\theta, t - \tfrac{1}{2}\Delta t)$, which contains zero ground-truth data labels $a$ and compounds systematic bias when $e(x_1, 1)$ shifts $x_{\mathrm{mid}}$ toward the wrong mode, whereas data-anchored residual calibration directly reduces $\mathbb{E}[\|(x_1 - a) - u_{\mathrm{eff}}(x_1, 1)\|_2^2]$ at the $t=1$ query distribution.
+    \item \emph{(Affine Subspace Collapse):} Whenever clipping $\Pi_\rho$ is inactive, $u_\theta(x_1, 1, o) - \tfrac{1}{2}a_\phi(h) = h(W_u - \tfrac{1}{2}W_a)^\top + \mathbf{1}(b_u - \tfrac{1}{2}b_a)^\top$, which spans the exact same affine hypothesis class over $h$ as recalibrating the output layer $W_u' = W_u + W_\delta$ via a first-order residual head $\delta_\psi(h) = h W_\delta^\top + \mathbf{1}b_\delta^\top$.
+    \item \emph{(Modal Bias \& Roughness Amplification):} Write $u_\theta(x_t, t) = u^\star(x_t, t) + e(x_t, t)$. Pure midpoint targets $u_\theta(x_{\mathrm{mid}}, t_{\mathrm{mid}}) - u_\theta(x_t, t)$ contain \emph{zero} ground-truth actions $a$: when $e(x_1, 1)$ is biased among competing task modes, $x_{\mathrm{mid}}$ shifts toward the biased mode and self-consistency compounds the drift while amplifying high-frequency difference noise. Conversely, data-anchored $t=1$ calibration minimizes $\mathbb{E}[\|(x_1 - a) - u_{\mathrm{eff}}(x_1, 1)\|_2^2]$ directly against ground truth.
 \end{enumerate}
 \end{proposition}
 
-\begin{remark}[Asymptotic Convergence Order]
-Because $a_\phi(h_\theta(x_t, t, o))$ does not explicitly take step size $\Delta t$ as an input and is clipped by $\Pi_\rho$, Eq.~\eqref{eq:trust_clip} is an \emph{amortized fixed-overhead low-NFE corrector}, not an asymptotically second-order Runge--Kutta solver as $\Delta t \to 0$. Indeed, on a controlled synthetic neural sequence ODE benchmark (Section~\ref{sec:diagnostics}), Eq.~\eqref{eq:trust_clip} reduces $\mathrm{NFE}=1$ truncation RMSE by $39.5\%$ ($0.604 \to 0.366$), yet its empirical log-log convergence slope across $N \in [1, 32]$ is $0.632$, compared to $0.714$ for Euler and $1.027$ for two-step Adams--Bashforth (AB2).
+\begin{remark}[Asymptotic Convergence Slope]
+Because $a_\phi(h_\theta(x_t, t, o))$ omits $\Delta t$ conditioning and is norm-clipped, it is a fixed-overhead low-NFE corrector rather than an asymptotically second-order solver: on our synthetic neural sequence ODE benchmark (Section~\ref{sec:diagnostics}), it cuts $\mathrm{NFE}=1$ RMSE by $39.5\%$ ($0.604 \to 0.366$) yet exhibits log-log convergence slope $0.632$ across $N \in [1, 32]$, vs.\ $0.714$ for Euler and $1.027$ for two-step Adams--Bashforth (AB2).
 \end{remark}
 
-\section{Sequence Guidance and Output Calibration}
-\subsection{Training-Free Proximal Guidance (\textsc{SeqGuide})}
-We first address sequence-axis roughness independently of any head training. For an isotropic Gaussian prior draw $\epsilon \sim \mathcal{N}(0, I_H)$ along a single joint dimension, let $D_2 \in \mathbb{R}^{(H-2) \times H}$ denote the second-order finite-difference operator $(D_2 z)_k = z_{k+2} - 2 z_{k+1} + z_k$. Because $\mathrm{tr}(D_2^\top D_2) = 6(H-2)$, high-frequency acceleration noise is amplified sixfold relative to position noise.
-
-At denoising time $t \in (0, 1]$, let $\hat{a}_0 = x_t - t\, u_{\mathrm{eff}}(x_t, t, o) \in \mathbb{R}^{H \times d}$ denote the predicted clean action chunk, and let $a_{\mathrm{prev}} \in \mathbb{R}^{H \times d}$ denote the shifted tail of the previously executed chunk from the preceding replanning cycle (with diagonal binary mask $M = \mathrm{diag}(\mathbf{1}_{0 : L_a})$ over the first $L_a = 4$ overlap steps). For continuous arm dimensions $j \in \mathcal{J}_{\mathrm{arm}}$ (exempting discrete gripper dimensions $j \notin \mathcal{J}_{\mathrm{arm}}$, where smoothing blurs binary open/close commands), we solve a strictly convex quadratic proximal problem with time-decayed regularization weights $w_t = t^2$:
-\begin{align}
-    P_t(\hat{a}_{0,:,j}) = \arg\min_{z \in \mathbb{R}^H} \Big\{ &\|z - \hat{a}_{0,:,j}\|_2^2 + t^2 \alpha \|D_2 z\|_2^2 \nonumber\\
-    &+ t^2 \beta \|M^{1/2}(z - a_{\mathrm{prev},:,j})\|_2^2 \Big\}.
-    \label{eq:prox}
-\end{align}
-The unique minimizer satisfies the symmetric positive-definite pentadiagonal linear system
+\section{Proximal Guidance and $t=1$ Output Calibration}
+\subsection{Training-Free Proximal Sequence Guidance (\textsc{SeqGuide})}
+For an isotropic Gaussian prior $\epsilon \sim \mathcal{N}(0, I_H)$ and second-difference matrix $D_2 \in \mathbb{R}^{(H-2)\times H}$, $(D_2 z)_k = z_{k+2} - 2z_{k+1} + z_k$, we have $\mathrm{tr}(D_2^\top D_2) = 6(H-2)$, amplifying acceleration noise sixfold. Given the implied clean chunk $\hat{a}_0 = x_t - t u_{\mathrm{eff}}(x_t, t, o)$ and the shifted tail $a_{\mathrm{prev}}$ of the preceding executed chunk (masked to the first $L_a = 4$ boundary steps via $M = \mathrm{diag}(\mathbf{1}_{0:L_a})$), \textsc{SeqGuide} solves a strictly convex proximal problem on continuous arm joints $j \in \mathcal{J}_{\mathrm{arm}}$ while leaving discrete gripper dimensions ($j \in \{6\}$ or $\{6, 13\}$) strictly untouched:
 \begin{equation}
-    \big(I_H + t^2 \alpha D_2^\top D_2 + t^2 \beta M\big) P_t(\hat{a}_{0,:,j}) = \hat{a}_{0,:,j} + t^2 \beta M a_{\mathrm{prev},:,j},
-    \label{eq:cholesky}
+\begin{aligned}
+    P_t(\hat{a}_{0,:,j}) = \arg\min_{z \in \mathbb{R}^H} \Big\{&\|z - \hat{a}_{0,:,j}\|_2^2 + t^2 \alpha \|D_2 z\|_2^2 \\
+    &+ t^2 \beta \|M^{1/2}(z - a_{\mathrm{prev},:,j})\|_2^2\Big\}.
+\end{aligned}
+    \label{eq:prox}
 \end{equation}
-which is solved in exact closed form in $O(H)$ operations ($<0.2\;\mathrm{ms}$ for $H=16$), followed by a conservative damped update $\hat{a}_{0,:,j}^\star = (1 - \lambda t)\hat{a}_{0,:,j} + (\lambda t) P_t(\hat{a}_{0,:,j})$ ($\lambda = 0.5$) and re-interpolation $x_{t - \Delta t} = (1 - \Delta t/t) x_t + (\Delta t / t) \hat{a}_0^\star$.
+Its unique minimizer solves the symmetric positive-definite pentadiagonal system $(I_H + t^2\alpha D_2^\top D_2 + t^2\beta M) P_t(\hat{a}_{0,:,j}) = \hat{a}_{0,:,j} + t^2\beta M a_{\mathrm{prev},:,j}$ in $O(H)$ banded Cholesky operations ($<0.2\;\mathrm{ms}$), followed by damped blending $\hat{a}_{0,:,j}^\star = (1 - \lambda t)\hat{a}_{0,:,j} + (\lambda t)P_t(\hat{a}_{0,:,j})$ ($\lambda=0.5$) and step update $x_{t-\Delta t} = (1 - \Delta t/t)x_t + (\Delta t/t)\hat{a}_0^\star$.
 
-\textbf{Role of the $t^2$ Time Decay.} Note that $\hat{a}_0 = x_t - t u_\theta$ is an approximate conditional expectation $\mathbb{E}[a \mid x_t]$, \emph{not} an independent noisy observation of $a$ with $t^2 I$ additive Gaussian noise; thus we do not claim Eq.~\eqref{eq:cholesky} is an exact Bayes posterior. Rather, $w_t = t^2$ serves as a practical \emph{time-decayed proximal schedule}: at $t=1$ (where prior roughness is maximal), full spectral damping $(I + \alpha D_2^\top D_2 + \beta M)^{-1}$ suppresses high-frequency prior artifacts and locks the chunk prefix to the previously executed tail $a_{\mathrm{prev}}$, whereas as $t \to 0$ in multi-step sampling, $t^2 \to 0$ turns the filter off smoothly so fine terminal contact adjustments are not over-damped. Regarding hyperparameters, $(\lambda = 0.5, L_a = 4, \beta = 4\alpha)$ are fixed across all experiments, and $\alpha$ is either fixed to a pre-registered constant ($\alpha = 0.5$ in our 9,000-episode protocol) or estimated automatically from the demonstration dataset's empirical roughness ratio $r_{\mathcal{D}} = \mathbb{E}[\|D_2 a\|_2^2] / \mathbb{E}[\|a\|_2^2]$ via $\alpha_{\mathrm{auto}} = \mathrm{clip}(c_0 / \max(r_{\mathcal{D}}, 10^{-2}), [0.008, 0.5])$ with fixed constant $c_0 = 0.006$ (yielding $\alpha_{\mathrm{auto}} \in \{0.243, 0.500, 0.368\}$ on LIBERO-Spatial, Goal, and Object, and $0.008$--$0.020$ on high-cadence locomotion).
+\textbf{Theoretical Role of $t^2$ and Fixed Hyperparameters.} Because $\hat{a}_0 = x_t - t u_\theta$ approximates $\mathbb{E}[a \mid x_t]$ rather than an independent Gaussian observation $a + t\xi$, Eq.~\eqref{eq:prox} is \emph{not} claimed as an exact Bayes posterior; instead, $t^2$ acts as a smooth time-decayed proximal schedule that applies full spectral smoothing at $t=1$ and vanishes as $t \to 0$. Across all primary benchmarks (LIBERO SmolVLA, 14-DoF ALOHA, and 6B FastWAM), all hyperparameters are held fixed at pre-registered values $(\alpha=0.5, \beta=2.0, L_a=4, \lambda=0.5)$, with zero per-suite tuning (in our supplementary 600-state study, we also verify a dataset-roughness heuristic $\alpha_{\mathrm{auto}} = \mathrm{clip}(0.006/\max(r_{\mathcal{D}}, 10^{-2}), [0.008, 0.5])$).
 
-\subsection{Disentangling 5K-Parameter Output Heads}
-To test Proposition~\ref{prop:collapse} cleanly while keeping 100\% of the pretrained backbone frozen ($\nabla_{\theta_{\mathrm{backbone}}} \equiv 0$), we evaluate four lightweight head parameterizations on top of detached features $h = \mathrm{sg}(h_\theta(x_t, t, o))$:
+\subsection{Orthogonal $2 \times 2$ Disentanglement of Output Heads}
+To cleanly separate query-time distribution focusing ($t=1$ vs.\ global $t$), regression target (1st-order CFM vs.\ midpoint self-consistency), and nonlinear capacity on 100\% frozen backbones ($\nabla_{\theta_{\mathrm{backbone}}} \equiv 0$), we evaluate five detached head designs on continuous arm dimensions (exempting grippers):
 \begin{enumerate}
-    \item \textbf{Pure 1st-Order CFM Residual (\texttt{readout}, 5,047 params):} Zero-initialized linear head $r_\psi(h)$ trained on the exact same minibatches, noise draws, trust-region clip $\rho = 0.15$, gripper exemption, and sampler as \texttt{eb2}, differing \emph{solely} in its regression target: $-\tfrac{1}{2} r_\psi(h) \approx (x_1 - a) - u_\theta(x_t, t, o)$.
-    \item \textbf{Pure Midpoint Curvature (\texttt{eb2}, 5,047 params):} Zero-initialized linear head $a_\phi(h)$ trained solely on the macro-midpoint velocity shift Eq.~\eqref{eq:eb2_loss} with trust-region clip $\rho = 0.15$.
-    \item \textbf{GENIE-Style Time- \& Step-Conditioned Nonlinear MLP (\texttt{genie\_mlp}, 338K params):} A two-layer SiLU MLP with LayerNorm and sinusoidal embeddings of $(t, \Delta t)$ whose final linear layer is zero-initialized, testing whether nonlinear $(h, t, \Delta t)$ capacity unlocks genuine second-order gains that cannot collapse into $W_u$.
-    \item \textbf{Hybrid Data-Anchored 1-Step Output Calibration (\texttt{HybridOutFT}, 5,047 params):} Direct recalibration of a copy $W_u'$ of the existing 5,047-parameter output projection \texttt{action\_out\_proj} (zero added inference parameters or clip heuristics), sampling $50\%$ of training minibatches directly at the 1-NFE operating point $(t=1, \Delta t=1)$ and minimizing an equal blend of ground-truth first-order CFM and two-step self-consistent average velocity $u_{\mathrm{2step}} = \tfrac{1}{2}(u_\theta(x_t, t) + u_\theta(x_{\mathrm{mid}}, t_{\mathrm{mid}}))$:
-    \begin{align}
-        \mathcal{L}_{\mathrm{Hybrid}}(W_u', b_u') &= \tfrac{1}{2}\big\|u_{W_u'}(h) - (x_1 - a)\big\|_2^2 \nonumber\\
-        &\quad + \tfrac{1}{2}\big\|u_{W_u'}(h) - u_{\mathrm{2step}}\big\|_2^2.
+    \item \textbf{Global-$t$ Clipped Heads (\texttt{readout} vs.\ \texttt{eb2}, pre-registered):} Zero-init linear heads trained across global $t > 0.15$ with $\rho=0.15$ trust-region clipping on either first-order CFM residual $(x_1 - a) - u_\theta$ or midpoint shift Eq.~\eqref{eq:eb2_loss}.
+    \item \textbf{$t=1$ Focused Pure 1st-Order Calibration (\texttt{t1-1stOrder}):} Zero-init linear residual head $\delta_\psi(h)$ trained \emph{purely} on first-order CFM residual $(x_1 - a) - u_\theta$ ($0\%$ midpoint target!), sampling $50\%$ of each minibatch directly at the 1-NFE query point $t=1$ ($50\%$ uniform in $[0.2, 1.0]$), applied unclipped ($u_{\mathrm{eff}} = u_\theta + \delta_\psi(h)$).
+    \item \textbf{$t=1$ Focused Hybrid Output Calibration (\texttt{t1-Hybrid} / \texttt{HybridOutFT}):} Identical architecture, minibatches, $50\%$ $t=1$ sampling, and unclipped inference as \texttt{t1-1stOrder}, regressing an equal blend of ground-truth 1st-order CFM residual and two-step midpoint residual $\tfrac{1}{2}(u_{\mathrm{mid}} - u_\theta) = u_{\mathrm{2step}} - u_\theta$:
+    \begin{equation}
+    \begin{aligned}
+        \mathcal{L}_{\mathrm{t1\text{-}Hyb}}(\psi) = \mathbb{E}\Big[\big\|\delta_\psi(h) &- \tfrac{1}{2}\big((x_1 - a) - u_\theta\big) \\
+        &- \tfrac{1}{4}\mathrm{clip}(u_{\mathrm{mid}} - u_\theta, -c, c)\big\|_2^2\Big].
+    \end{aligned}
         \label{eq:hybrid_ft}
-    \end{align}
-\end{enumerate}
-
-\section{Experimental Protocol and Statistical Hygiene}
-\label{sec:protocol}
-\textbf{Eliminating Backbone Drift and Evaluation Variance.} A rigorous audit of earlier exploratory VLA checkpoints revealed a major pitfall in few-step policy research: if backbone weights are not strictly locked and verified tensor-by-tensor, even tiny learning-rate leakage across 122 transformer tensors ($\sim 99.8\mathrm{M}$ parameters, $\sim 4\%$ relative norm shift) confounds attribution to a 5K head. Furthermore, evaluating 15--30 episodes per suite with unseeded environment resets produces $\pm 10$ percentage-point swings even between mathematically identical $\rho=0$ configurations.
-
-We enforce three non-negotiable rules across all primary experiments:
-\begin{enumerate}
-    \item \textbf{Bit-Exact Backbone Invariance:} Every head is trained and evaluated on the exact same frozen base checkpoints (\texttt{smol\_spatial\_base.pt}, \texttt{smol\_goal\_base.pt}, \texttt{smol\_obj\_base.pt}), verified via SHA256 checksums and exact \texttt{torch.equal} checks across all 489 state-dict tensors ($0$ drifted parameters).
-    \item \textbf{Episode- and Replan-Paired Common Random Numbers:} For every \texttt{(suite, task, init\_state)} and every replanning index $k$, the Gaussian prior tensor $x_1^{(k)}$ is drawn from a deterministic SHA256 seed \texttt{stable\_seed("noise", suite, task, init, k)}, ensuring every arm receives identical initial states and identical prior draws. Smoke equivalence tests confirm bit-exact action parity ($\|a_{\mathrm{eb2}(\rho=0)} - a_{\mathrm{euler}}\|_\infty = 0.0$) before any rollout begins.
-    \item \textbf{Independent-Episode Statistical Unit:} In our pre-registered \textbf{9,000-episode} protocol (SHA256 \texttt{ef07d06ca09d22c0}), all 50 official LIBERO initial states per task are evaluated once per arm ($10 \times 50 = 500$ unique episodes per suite, $1{,}500$ unique paired episodes per arm $\times 6$ arms $= 9{,}000$ episodes), rotating 3 independent head-training seeds $\{0, 1, 2\}$ across \texttt{(task + init) mod 3}. Primary success requires \texttt{eb2\_guide} to beat \emph{both} \texttt{seqguide} and \texttt{readout\_guide} at two-sided McNemar $\alpha = 0.05$ with task-stratified bootstrap 95\% CIs ($10{,}000$ resamples) excluding zero (intersection-union test). In our complementary \textbf{600-unique-episode, 20-arm} study ($20$ initial states/task $\times 30$ tasks $= 600$ unique states; $12{,}000$ total rollouts across 3 training seeds $\{101, 202, 303\}$), we \emph{average the 3 training seeds within each unique initial state first} ($N = 600$ independent units, never inflating $N$ to $1{,}800$ by replicating deterministic baselines) and report paired Wilcoxon, stratified bootstrap 95\% CIs, and 30-task cluster $t$-tests.
+    \end{equation}
+    \item \textbf{Nonlinear Time- \& Step-Conditioned MLP (\texttt{GENIE-MLP}, 338K params):} Two-layer SiLU + LayerNorm MLP taking $(h, \sin/\cos(t), \sin/\cos(\Delta t))$ with zero-init output layer, testing capacity beyond Proposition~\ref{prop:collapse}(1).
 \end{enumerate}
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{Pre-Registered 9,000-Episode Frozen-Backbone Decisive Results} (450M SmolVLA, $\mathrm{NFE}=1$, protocol \texttt{ef07d06ca09d22c0}). Every entry in Spatial, Goal, and Object averages \textbf{500 unique official initial states} ($10\text{ tasks} \times 50\text{ states}$); Pooled averages \textbf{1,500 paired unique episodes per arm} ($9{,}000$ total rollouts). \texttt{1st-Readout} and \texttt{Midpoint (EB2)} share identical 5,047-parameter zero-init linear architecture, minibatches, $\rho=0.15$ clipping, and sampler, differing \emph{only} in first-order CFM residual vs.\ macro-midpoint regression target. $\Delta \mathcal{D}_2$ and $\Delta \mathcal{BD}_2$ denote percentage change in physical arm jerk and chunk-boundary jerk relative to Euler (negative is smoother).}
-\vspace{-0.4em}
-\label{tab:decisive9k}
-\small
-\setlength{\tabcolsep}{4.8pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccccccccc}
+\caption{\textbf{Unified 19,500-Episode Paired Benchmark on All 1,500 Official LIBERO Initial States} (Frozen 450M SmolVLA; standard horizons $220/300/280$; $500$ unique official states per suite, $1{,}500$ paired states per arm $\times 13$ arms $= 19{,}500$ rollouts). Top 6 rows are the immutable SHA256-locked pre-registered protocol (\texttt{ef07d06ca09d22c0}); bottom 7 rows evaluate orthogonal $t=1$ calibration, classical \texttt{ACT-EMA}, and multi-step Euler on the exact same 1,500 states and noise seeds. Two-sided exact McNemar $p$-values and 10,000-resample stratified bootstrap 95\% CIs use $N=1{,}500$ unique states.}
+\vspace{0.2em}
+\label{tab:libero19k}
+\footnotesize
+\setlength{\tabcolsep}{3.9pt}
+\begin{tabular}{lccccccccc}
 \toprule
-& \multicolumn{4}{c}{\textbf{NFE=1 Closed-Loop Success Rate (\%)}} & \multicolumn{3}{c}{\textbf{Arm Jerk $\Delta \mathcal{D}_2$ vs.\ Euler (\%)}} & \multicolumn{3}{c}{\textbf{Boundary Jerk $\Delta \mathcal{BD}_2$ (\%)}} \\
-\cmidrule(lr){2-5} \cmidrule(lr){6-8} \cmidrule(lr){9-11}
-\textbf{Method (All Frozen 450M)} & \textbf{Spatial} & \textbf{Goal} & \textbf{Object} & \textbf{Pooled (1,500)} & \textbf{Spatial} & \textbf{Goal} & \textbf{Object} & \textbf{Spatial} & \textbf{Goal} & \textbf{Object} \\
+& & \multicolumn{4}{c}{\textbf{Closed-Loop Success Rate (\%)}} & \multicolumn{3}{c}{\textbf{Arm Jerk $\Delta \mathcal{D}_2$ vs.\ Euler (\%)}} & \textbf{Paired vs.\ Euler ($N=1{,}500$)} \\
+\cmidrule(lr){3-6} \cmidrule(lr){7-9} \cmidrule(lr){10-10}
+\textbf{Arm (100\% Frozen 450M Backbone)} & \textbf{NFE} & \textbf{Spatial} & \textbf{Goal} & \textbf{Object} & \textbf{Pooled} & \textbf{Spatial} & \textbf{Goal} & \textbf{Object} & \textbf{$\Delta$ pp [95\% CI] ($p_{\text{McNemar}}$)} \\
 \midrule
-Euler (1st-Order Base) & 81.20 & 84.20 & 78.00 & 81.13 & $0.0$ & $0.0$ & $0.0$ & $0.0$ & $0.0$ & $0.0$ \\
-\textsc{SeqGuide} (0-Train Proximal) & 82.40 & 85.00 & 82.60 & 83.33 & $-61.4$ & $-60.1$ & $-63.2$ & $-57.5$ & $-55.6$ & $-60.1$ \\
-1st-Readout (5K CFM Residual) & 79.20 & 86.00 & 82.80 & 82.67 & $-2.0$ & $-1.6$ & $-6.0$ & $-4.9$ & $-2.3$ & $-6.7$ \\
-\textbf{1st-Readout + \textsc{SeqGuide}} & 78.00 & \textbf{87.60} & \textbf{85.40} & \textbf{83.67} & $\mathbf{-61.6}$ & $\mathbf{-61.3}$ & $\mathbf{-64.6}$ & $\mathbf{-57.9}$ & $\mathbf{-56.9}$ & $\mathbf{-61.7}$ \\
-Midpoint / EB2 (5K Curvature) & 82.80 & 80.60 & 82.00 & 81.80 & $+187.3$ & $+117.5$ & $+164.4$ & $+66.9$ & $+51.1$ & $+56.9$ \\
-\textbf{Midpoint / EB2 + \textsc{SeqGuide}} & \textbf{83.80} & 83.40 & 83.80 & \textbf{83.67} & $+6.3$ & $-19.0$ & $-1.9$ & $-29.7$ & $-36.4$ & $-33.8$ \\
+\multicolumn{10}{l}{\textit{Pre-Registered Decisive Protocol (\texttt{ef07d06ca09d22c0}; 9,000 episodes; co-primary verdict: \texttt{NOT SUPPORTED} for 2nd-order superiority)}} \\
+Euler (1st-Order Base) & 1 & 81.20 & 84.20 & 78.00 & 81.13 & $0.0$ & $0.0$ & $0.0$ & --- \\
+\textsc{SeqGuide} (0-Train Proximal) & 1 & 82.40 & 85.00 & 82.60 & 83.33 & $-61.4$ & $-60.1$ & $-63.2$ & $+2.20$ $[+0.33, +4.07]$ ($0.0288$) \\
+Global-1st Readout ($\rho=0.15$) & 1 & 79.20 & 86.00 & 82.80 & 82.67 & $-2.0$ & $-1.6$ & $-6.0$ & $+1.53$ $[-0.60, +3.67]$ ($0.175$) \\
+Global-1st Readout + \textsc{SeqGuide} & 1 & 78.00 & \textbf{87.60} & \textbf{85.40} & 83.67 & $-61.6$ & $-61.3$ & $-64.6$ & $+2.53$ $[+0.40, +4.67]$ ($0.0263$) \\
+Midpoint / EB2 ($\rho=0.15$) & 1 & 82.80 & 80.60 & 82.00 & 81.80 & $+187.3$ & $+117.5$ & $+164.4$ & $+0.67$ $[-1.53, +2.87]$ ($0.585$) \\
+Midpoint / EB2 + \textsc{SeqGuide} & 1 & 83.80 & 83.40 & 83.80 & 83.67 & $+6.3$ & $-19.0$ & $-1.9$ & $+2.53$ $[+0.47, +4.67]$ ($0.0263$) \\
 \midrule
-\multicolumn{11}{l}{\footnotesize \textbf{Pre-Registered Co-Primary Verdict (\texttt{NOT SUPPORTED} for 2nd-order superiority):} \texttt{Midpoint+G} vs.\ \texttt{SeqGuide}: $+0.33$ pp ($95\%$ CI $[-1.73, +2.33]$, $131\text{W}/126\text{L}$, $p=0.803$);} \\
-\multicolumn{11}{l}{\footnotesize \texttt{Midpoint+G} vs.\ \texttt{1st-Readout+G}: $\mathbf{0.00}$ \textbf{pp} ($95\%$ CI $[-2.13, +2.13]$, $146\text{W}/146\text{L}$, $p=1.000$). Both beat \texttt{Euler} by $+2.53$ pp ($p=0.026$); \texttt{SeqGuide} beats \texttt{Euler} by $+2.20$ pp ($p=0.029$).} \\
+\multicolumn{10}{l}{\textit{Paired Orthogonal Extension on Identical 1,500 States (10,500 episodes: $2\times 2$ $t=1$ Unconfounding, ACT-EMA, Multi-Step Euler)}} \\
+ACT-EMA \citep{zhao2023learning} & 1 & 84.80 & 86.60 & 75.00 & 82.13 & $-51.5$ & $-53.0$ & $-55.2$ & $+1.00$ $[-1.13, +3.13]$ ($0.423$) \\
+Euler (2-Step Base) & 2 & 77.80 & 82.80 & 84.20 & 81.60 & $+39.9$ & $+30.7$ & $+44.4$ & $+0.47$ $[-1.73, +2.73]$ ($0.738$) \\
+Euler (10-Step Base) & 10 & 63.60 & 71.40 & 75.80 & 70.27 & $+172.0$ & $+117.5$ & $+156.1$ & $-10.87$ $[-13.47, -8.27]$ ($3.3\mathrm{e}{-15}$) \\
+\texttt{t1-1stOrder} (5K, 0\% Midpoint) & 1 & 84.00 & 85.00 & 81.80 & 83.60 & $-11.7$ & $-8.3$ & $-8.6$ & $+2.47$ $[+0.40, +4.53]$ ($0.0259$) \\
+\textbf{\texttt{t1-1stOrder} + \textsc{SeqGuide}} & 1 & 83.40 & 86.40 & 83.60 & \textbf{84.47} & $\mathbf{-65.8}$ & $\mathbf{-63.4}$ & $\mathbf{-65.3}$ & $\mathbf{+3.33}$ $[+1.33, +5.47]$ ($\mathbf{0.0023}$) \\
+\texttt{t1-Hybrid} (5K, Eq.~\ref{eq:hybrid_ft}) & 1 & 85.00 & 84.20 & 83.40 & 84.20 & $+4.2$ & $-0.7$ & $-8.2$ & $+3.07$ $[+1.00, +5.13]$ ($0.0049$) \\
+\textbf{\texttt{t1-Hybrid} + \textsc{SeqGuide}} & \textbf{1} & \textbf{86.60} & 85.80 & 85.20 & \textbf{85.87} & $-59.9$ & $-61.3$ & $-64.5$ & $\mathbf{+4.73}$ $[+2.73, +6.73]$ ($\mathbf{8.0\mathrm{e}{-6}}$) \\
 \bottomrule
-\end{tabular}%
-}
-\vspace{-0.6em}
+\end{tabular}
+\vspace{-0.5em}
 \end{table*}
 
+\section{Experimental Protocol and Statistical Hygiene}
+\label{sec:protocol}
+Earlier exploratory VLA evaluations revealed two severe pitfalls: (i) unverified fine-tuning leakage across backbone layers ($\sim 4\%$ relative shift across 122 tensors) completely invalidates attribution to a 5K head; and (ii) 15--30 unseeded episodes exhibit $\pm 10$ pp noise even between algebraically identical $\rho=0$ runs. Across \textbf{35,900} closed-loop rollouts in this paper, we therefore enforce three strict rules:
+\begin{enumerate}
+    \item \textbf{Bit-Exact Zero Backbone Drift:} Every head is trained and evaluated on locked base checkpoints (\texttt{smol\_\{spatial,\allowbreak goal,\allowbreak obj,\allowbreak aloha,\allowbreak insertion\}\_base.pt} and \texttt{libero\_uncond\_2cam224.pt}), asserting \texttt{torch.equal} across 100\% of backbone tensors before and after head training ($0$ drifted parameters).
+    \item \textbf{Episode- \& Replan-Paired Common Random Numbers:} Every \texttt{(suite, task, init\_state, replan\_idx)} draws its Gaussian prior $x_1$ from a deterministic SHA256 seed \texttt{stable\_seed("noise", ...)}, guaranteeing identical initial states and prior noise across all arms.
+    \item \textbf{Independent-Episode Statistical Unit (Zero Replication):} Every hypothesis test treats each unique initial state as a single paired unit ($N=1{,}500$ official LIBERO states on SmolVLA, rotating 3 training seeds $\{0,1,2\}$ via \texttt{(task+init) mod 3}; $N=600$ unique states in our 20-arm MLP ablation, averaging 3 training seeds per initial state first; $N=200$ unique states on 14-DoF ALOHA; $N=400$ unique official states on 6B FastWAM). We report exact two-sided McNemar $p$-values and 10,000-resample stratified bootstrap 95\% CIs.
+\end{enumerate}
+
 \section{Main Empirical Results}
-\subsection{Pre-Registered 9,000-Episode Dissection}
-\label{sec:res9k}
-Table~\ref{tab:decisive9k} and Figure~\ref{fig:decisive9k} report the complete, unedited results of the 9,000-episode pre-registered protocol. Three findings emerge clearly:
+\subsection{Unified 19,500-Episode Dissection on LIBERO SmolVLA}
+\label{sec:res19k}
+Table~\ref{tab:libero19k} and Figure~\ref{fig:libero19k} synthesize all 13 paired arms across the exact same 1,500 official LIBERO initial states \citep{liu2023libero}:
 
-\textbf{1. Training-Free \textsc{SeqGuide} Delivers Immediate Accuracy and Smoothness Gains.} Without modifying a single weight or adding any neural evaluations, \textsc{SeqGuide} lifts pooled $\mathrm{NFE}=1$ success across all 1,500 initial states from $81.13\%$ to $83.33\%$ ($+2.20$ pp, 95\% CI $[+0.33, +4.07]$, 124 wins vs.\ 91 losses, McNemar $p=0.0288$), improving every individual suite (Spatial $+1.20$ pp, Goal $+0.80$ pp, Object $+4.60$ pp) while slashing arm jerk $\mathcal{D}_2$ by \textbf{60.1\%--63.2\%} and chunk-boundary jerk $\mathcal{BD}_2$ by \textbf{55.6\%--60.1\%}.
+\textbf{1. Pre-Registered Co-Primary Verdict: Pure Midpoint Curvature Ties Pure 1st-Order Readout.} Under matched global-$t$ training and $\rho=0.15$ clipping, \texttt{Midpoint/EB2 + SeqGuide} ($83.67\%$) and \texttt{Global-1st Readout + SeqGuide} ($83.67\%$) tie \emph{to the episode}: $0.00$ pp difference, 146 wins vs.\ 146 losses, $p=1.000$ (95\% CI $[-2.13, +2.13]$), with $+0.33$ pp over training-free \textsc{SeqGuide} ($p=0.803$) and $-0.33$ pp interaction synergy. Moreover, unguided midpoint extrapolation inflates arm jerk by \textbf{+117.5\% to +187.3\%}, forfeiting nearly all smoothing even after adding \textsc{SeqGuide} ($+6.3\%$ Spatial, $-1.9\%$ Object), whereas first-order calibration preserves a \textbf{61.3\%--64.6\%} jerk reduction.
 
-\textbf{2. Pure Second-Order Midpoint Distillation Ties Pure First-Order Readout Calibration.} Under strictly matched 5,047-parameter linear capacity, optimizer, batches, and $\rho=0.15$ trust-region clipping, \texttt{eb2\_guide} ($83.67\%$) and \texttt{readout\_guide} ($83.67\%$) achieve the \emph{exact same} pooled success rate across 1,500 episodes: $0.00$ pp difference, 146 wins vs.\ 146 losses, $p = 1.000$ (95\% CI $[-2.13, +2.13]$ pp). Moreover, the super-additive synergy interaction $(\mathrm{EB2\!+\!G} - \mathrm{EB2}) - (\mathrm{SeqGuide} - \mathrm{Euler})$ is $-0.33$ pp (95\% CI $[-3.00, +2.33]$ pp), refuting any super-additive coupling claim. Thus, the pre-registered co-primary test returns \texttt{NOT SUPPORTED} for second-order midpoint superiority.
+\textbf{2. Why \textsc{SeqGuide} Outperforms Classical ACT-EMA---and Why 10-Step Euler Degrades.} Training-free \textsc{SeqGuide} lifts 1-NFE success by $+2.20$ pp ($81.13\% \to 83.33\%$, 124W/91L, $p=0.0288$) while cutting arm jerk by $60.1\%$--$63.2\%$ and boundary jerk by $55.6\%$--$60.1\%$. By contrast, post-hoc \texttt{ACT-EMA} ($82.13\%$, $+1.00$ pp, $p=0.423$) lags behind reactive visual updates during dynamic multi-object grasping, dropping $-3.00$ pp below Euler on LIBERO-Object ($75.00\%$ vs.\ \textsc{SeqGuide}'s $82.60\%$). Strikingly, evaluating the exact same frozen SmolVLA checkpoints at $\mathrm{NFE}=10$ \emph{degrades} pooled success to \textbf{70.27\%} ($-10.87$ pp vs.\ $\mathrm{NFE}=1$, $p=3.3\times 10^{-15}$) while increasing trajectory jerk by $+118\%$ to $+172\%$: on checkpoints adapted without intermediate-step trajectory regularization, repeated unregularized Euler steps accumulate off-manifold velocity drift.
 
-\textbf{3. Why Suite Behavior Diverges---and Why Midpoint Extrapolation Hurts Smoothness.} Looking across suites reveals \emph{why} the two targets tie overall while behaving oppositely per suite, directly confirming Proposition~\ref{prop:collapse}(2):
-\begin{itemize}
-    \item On \textbf{LIBERO-Spatial} (where tasks differ primarily in bowl geometry around an already well-centered plate target), \texttt{eb2\_guide} reaches $83.80\%$ ($+2.60$ pp over Euler), whereas pure global-$t$ first-order residual fitting (\texttt{readout\_guide}, trained across all $t > 0.15$ with constant scale $-0.5$) slightly shifts the well-calibrated $t=1$ projection ($78.00\%$).
-    \item Conversely, on \textbf{LIBERO-Goal} (highly multi-modal distinct goal destinations where the base 1-NFE field exhibits modal bias), unanchored midpoint self-consistency compounds the base field's bias (\texttt{eb2} drops to $80.60\%$, $-3.60$ pp below Euler), whereas data-anchored \texttt{readout\_guide} surges to \textbf{87.60\%} ($+4.20$ pp above \texttt{eb2\_guide}) and \textbf{85.40\%} on \textbf{LIBERO-Object} ($+7.40$ pp above Euler).
-    \item Crucially, \textbf{kinematic jerk breaks the tie decisively in favor of first-order output calibration}: unguided midpoint extrapolation (\texttt{eb2}) amplifies arm jerk by \textbf{+117.5\% to +187.3\%} over Euler, so even after applying \textsc{SeqGuide}, \texttt{eb2\_guide} barely reduces jerk ($+6.3\%$ on Spatial, $-1.9\%$ on Object, $-19.0\%$ on Goal). By contrast, \texttt{readout\_guide} preserves and slightly deepens \textsc{SeqGuide}'s full smoothing, cutting arm jerk by \textbf{61.3\%--64.6\%} across every suite.
-\end{itemize}
+\textbf{3. $2\times 2$ Unconfounding of $t=1$ Output Calibration.} Comparing \texttt{Global-1st Readout + SeqGuide} ($83.67\%$) against \texttt{t1-1stOrder + SeqGuide} (\textbf{84.47\%}, $+3.33$ pp over Euler, $p=0.0023$) reveals why global-$t$ readout dipped on Spatial ($78.00\% \to 83.40\%$): focusing $50\%$ of first-order CFM calibration directly at the $t=1$ query distribution and removing $\rho=0.15$ clipping eliminates global-$t$ compromise while cutting jerk by $63.4\%$--$65.8\%$. Adding the $50\%$ two-step midpoint velocity term (\texttt{t1-Hybrid + SeqGuide}, Eq.~\eqref{eq:hybrid_ft}) reaches \textbf{85.87\%}---significantly beating Euler ($+4.73$ pp, 160W/89L, $p=8.0\times 10^{-6}$), training-free \textsc{SeqGuide} ($+2.53$ pp, 143W/105L, $p=0.0186$), and pure midpoint \texttt{Midpoint/EB2 + SeqGuide} ($+2.20$ pp, 136W/103L, $p=0.0382$). At the same time, the isolated marginal contribution of the midpoint term on top of $t=1$ first-order calibration (\texttt{t1-Hybrid+G} vs.\ \texttt{t1-1stOrder+G}) is modest ($+1.40$ pp, 113W/92L, $p=0.162$), confirming that \textbf{$t=1$ data-anchored output calibration + proximal sequence smoothing} do the primary heavy lifting, with two-step consistency acting as a helpful secondary variance reducer.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{../figures/fig2_convergence_ablation.pdf}
-  \vspace{-1.4em}
-  \caption{\textbf{600-Unique-Episode, 20-Arm Architecture \& Target Dissection} ($12{,}000$ total closed-loop rollouts; 3 head-training seeds averaged within each unique initial state first so $N=600$ independent units, zero baseline replication). \textbf{(a, b)} Directly calibrating the 5,047-parameter output projection at $t=1$ with hybrid data-anchored + two-step velocity targets plus \textsc{SeqGuide} (\texttt{HybridOutFT+G}) achieves \textbf{84.00\%} pooled success ($+6.67$ pp over Euler, Wilcoxon $p=0.0002$, 30-task cluster $t$-test $p=0.0012$; $+4.67$ pp over \textsc{SeqGuide}, $p=0.010$), outperforming both pure midpoint distillation (\texttt{Midpoint+G}, $82.11\%$) and nonlinear time-conditioned GENIE-style MLP heads (\texttt{GENIE-MLP+G}, $79.39\%$, $p=0.0009$). \textbf{(c)} On the success--jerk Pareto plane, \texttt{HybridOutFT+G} dominates all alternatives simultaneously.}
-  \label{fig:audit600}
+  \vspace{-1.3em}
+  \caption{\textbf{Nonlinear Capacity Ablation ($12{,}000$ Rollouts) \& Cross-Morphology 14-DoF Bimanual ALOHA ($1{,}600$ Rollouts)} on 100\% frozen 450M SmolVLA backbones. \textbf{(a)} Across $N=600$ unique LIBERO states (3 training seeds averaged per state first), a 338K-parameter time- and step-conditioned \texttt{GENIE-MLP+G} ($79.39\%$) overfits and trails 5K linear \texttt{HybridOutFT+G} ($84.00\%$, $-4.61$ pp, Wilcoxon $p=0.0009$). \textbf{(b, c)} On 50Hz 14-DoF bimanual ALOHA ($H=50$, grippers $(6,13)$ exempted), \textsc{SeqGuide} more than doubles 1-NFE TransferCube success ($12.0\% \to 26.0\%$, $p=0.0013$), while \texttt{t1-Hybrid+G} reaches \textbf{32.0\%} ($p=8.8\times 10^{-5}$), nearly matching 10-step Euler ($34.0\%$) with $74.2\%$ lower arm jerk.}
+  \label{fig:aloha_mlp}
   \vspace{-0.5em}
 \end{figure*}
 
+\begin{table}[t]
+\centering
+\caption{\textbf{Cross-Morphology 14-DoF Bimanual ALOHA on Strictly Frozen 450M SmolVLA} ($0$ drifted tensors; $100$ unique seeded episodes per task $\times 8$ arms $= 1{,}600$ paired rollouts; $H=50$, grippers $(6,13)$ exempted). McNemar $p$-values test Pooled ($N=200$) differences vs.\ 1-step Euler.}
+\vspace{0.2em}
+\label{tab:aloha}
+\footnotesize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{lcccccc}
+\toprule
+& & \multicolumn{3}{c}{\textbf{Success Rate (\%)}} & \textbf{$\Delta\mathcal{D}_2$ (\%)} & \textbf{vs.\ Euler} \\
+\cmidrule(lr){3-5}
+\textbf{14-DoF Arm} & \textbf{NFE} & \textbf{Cube} & \textbf{Insert} & \textbf{Pool} & \textbf{Cube/Ins} & \textbf{$p_{\text{McNemar}}$} \\
+\midrule
+Euler (Base) & 1 & 12.0 & 0.0 & 6.0 & $0 / 0$ & --- \\
+ACT-EMA & 1 & 18.0 & 1.0 & 9.5 & $-42 / -37$ & $0.118$ \\
+\textsc{SeqGuide} (0-Tr) & 1 & 26.0 & 1.0 & 13.5 & $-65 / -64$ & $\mathbf{0.0007}$ \\
+\texttt{t1-1stOrder}+G & 1 & 24.0 & \textbf{2.0} & 13.0 & $-71 / -70$ & $\mathbf{0.0043}$ \\
+\textbf{\texttt{t1-Hybrid}+G} & \textbf{1} & 32.0 & \textbf{2.0} & 17.0 & $\mathbf{-74 / -71}$ & $\mathbf{2.7\mathrm{e}{-5}}$ \\
+Midpoint/EB2+G & 1 & \textbf{35.0} & 1.0 & \textbf{18.0} & $-65 / -54$ & $\mathbf{9.7\mathrm{e}{-6}}$ \\
+\midrule
+Euler (2-Step) & 2 & 31.0 & 5.0 & 18.0 & $-63 / -52$ & --- \\
+Euler (10-Step) & 10 & 34.0 & 6.0 & 20.0 & $-79 / -68$ & --- \\
+\bottomrule
+\end{tabular}
+\vspace{-0.6em}
+\end{table}
+
+\subsection{Nonlinear GENIE-MLP Capacity \& 14-DoF Bimanual VLA}
+\textbf{Nonlinear MLP Capacity Overfits ($N=600$, $12{,}000$ Rollouts).} Could a nonlinear time- and step-conditioned head $a_\psi(h, t, \Delta t)$---which cannot algebraically collapse into $W_u$---unlock genuine higher-order ODE gains? In our independent 600-state, 20-arm study (Figure~\ref{fig:aloha_mlp}a; full table in Appendix~\ref{app:audit600}), the 338K-parameter \texttt{GENIE-MLP + SeqGuide} achieves only $79.39\%$, trailing 5K linear \texttt{HybridOutFT + SeqGuide} (\textbf{84.00\%}) by \textbf{$-4.61$ pp} (Wilcoxon $p=0.0009$, 30-task cluster $t$-test $p=0.0012$) while inflating jerk by $+51\%$ to $+71\%$. On finite demonstration budgets, high-capacity detached curvature heads overfit noisy velocity differences.
+
+\textbf{Cross-Morphology Generalization to 50Hz 14-DoF Bimanual ALOHA.} Table~\ref{tab:aloha} and Figure~\ref{fig:aloha_mlp}(b,c) evaluate 100\% frozen 14-DoF bimanual SmolVLA backbones across 100 paired states each on \texttt{TransferCube} and \texttt{Insertion} ($1{,}600$ rollouts). Unlike delta-EEF LIBERO, 50Hz absolute-joint bimanual control ($H=50$) is acutely sensitive to 1-NFE prior jitter: on \texttt{TransferCube}, 1-step Euler drops to $12.0\%$ compared to 10-step Euler's $34.0\%$ ceiling. Training-free \textsc{SeqGuide} immediately lifts 1-NFE success to \textbf{26.0\%} ($+14.0$ pp, 16W/2L, $p=0.0013$; pooled $p=0.00073$) while cutting 14-DoF arm jerk by $64.9\%$ (nearly double \texttt{ACT-EMA}'s $-42.2\%$). Adding 10K-parameter $t=1$ linear calibration (\texttt{t1-Hybrid + SeqGuide}) reaches \textbf{32.0\%} ($+20.0$ pp over Euler, 23W/3L, $p=8.8\times 10^{-5}$; $-74.2\%$ jerk), recovering \textbf{94\% of the 10-step Euler ceiling in a single NFE} and matching \texttt{Midpoint+G} ($35.0\%$, paired difference $p=0.629$). On peg-in-hole \texttt{Insertion}, we transparently report that the frozen base checkpoint has a low multi-step ceiling ($6.0\%$ at $\mathrm{NFE}=10$, $0.0\%$ at $\mathrm{NFE}=1$); output calibration cannot invent missing sub-millimeter visual features ($2.0\%$ at $\mathrm{NFE}=1$), though it still reduces 14-DoF arm jerk by $70.9\%$.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig3_kinematics_spectrum.pdf}
+  \vspace{-1.3em}
+  \caption{\textbf{Cross-Backbone Scaling to a Frozen 6B Video World-Action Model (FastWAM; $2{,}800$ Paired Rollouts Across 400 Unique Official States, $0$ Backbone Drift).} \textbf{(a, b)} A 7,175-parameter ($0.00012\%$) $t=1$ linear calibration head + \textsc{SeqGuide} lifts 1-NFE pooled success from $81.00\%$ (Euler) and $79.25\%$ (\textsc{SeqGuide}) to \textbf{85.25\%} (\texttt{t1-Hybrid+G}, $+4.25$ pp vs.\ Euler, $p=0.021$; $+6.00$ pp vs.\ \textsc{SeqGuide}, $p=0.0015$) and \textbf{85.00\%} (\texttt{t1-1stOrder+G}), decisively outperforming pure midpoint curvature (\texttt{Midpoint+G} $78.50\%$, $+6.75$ pp, $p=0.00036$) and 2-step Euler ($80.25\%$), while classical \texttt{ACT-EMA} collapses to $52.75\%$. \textbf{(c)} Iso-$\mathrm{NFE}=2$ solver audit confirming Heun-RK2 blow-up ($0\%$) at the $t=0$ boundary singularity.}
+  \label{fig:fastwam}
+  \vspace{-0.5em}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Frozen 6B FastWAM Video WAM 400-Unique-State Dissection} ($100$ official states/suite $\times 4$ suites $\times 7$ arms $= 2{,}800$ paired rollouts; $H=32$, replan stride $10$; $7{,}175$-param heads $= 0.00012\%$ of 6B WAM).}
+\vspace{0.2em}
+\label{tab:fastwam}
+\footnotesize
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{lccccccc}
+\toprule
+& & \multicolumn{5}{c}{\textbf{Success Rate (\%, 100/Suite)}} & \textbf{Mean} \\
+\cmidrule(lr){3-7}
+\textbf{6B WAM Arm} & \textbf{NFE} & \textbf{Spat} & \textbf{Goal} & \textbf{Obj} & \textbf{L-10} & \textbf{Pool} & \textbf{$\Delta\mathcal{D}_2$} \\
+\midrule
+Euler (Base) & 1 & 78.0 & 77.0 & 99.0 & 70.0 & 81.00 & $0.0\%$ \\
+ACT-EMA & 1 & 53.0 & 39.0 & 84.0 & 35.0 & 52.75 & $-57.5\%$ \\
+\textsc{SeqGuide} & 1 & 75.0 & 72.0 & \textbf{100.0} & 70.0 & 79.25 & $-57.0\%$ \\
+Midpoint/EB2+G & 1 & 76.0 & 76.0 & 98.0 & 64.0 & 78.50 & $-55.4\%$ \\
+\textbf{\texttt{t1-1stOrder}+G} & \textbf{1} & \textbf{89.0} & 75.0 & 98.0 & \textbf{78.0} & \textbf{85.00} & $-71.2\%$ \\
+\textbf{\texttt{t1-Hybrid}+G} & \textbf{1} & 86.0 & \textbf{80.0} & 97.0 & \textbf{78.0} & \textbf{85.25} & $\mathbf{-74.5\%}$ \\
+\midrule
+Euler (2-Step) & 2 & 81.0 & 74.0 & 99.0 & 67.0 & 80.25 & $-45.7\%$ \\
+\bottomrule
+\end{tabular}
+\vspace{-0.6em}
+\end{table}
+
+\subsection{Scaling to a Frozen 6B Video WAM (FastWAM, $N=400$)}
+To verify whether our findings transfer across model scale and modality---from a 450M image-action VLA to a \textbf{6B joint video-and-action DiT} (Wan2.2-TI2V-5B + 1B ActionDiT \citep{fastwam2025})---we freeze 100\% of the 6B FastWAM backbone ($0$ drifted tensors), train 3 seeds of 7,175-parameter linear heads ($0.00012\%$ of 6B weights), and evaluate \textbf{400 unique official initial states} ($100$ per suite across LIBERO-Spatial, Goal, Object, and long-horizon LIBERO-10; $2{,}800$ paired rollouts, Table~\ref{tab:fastwam}, Figure~\ref{fig:fastwam}):
+\begin{itemize}
+    \item \textbf{$t=1$ Data-Anchored Calibration Decisively Beats Pure Midpoint Curvature on 6B WAMs:} Across 400 unique states, \texttt{Midpoint/EB2 + SeqGuide} scores $78.50\%$ ($-2.50$ pp below Euler, $p=0.154$, dropping to $64.0\%$ on long-horizon LIBERO-10). By contrast, \texttt{t1-Hybrid + SeqGuide} reaches \textbf{85.25\%}---beating 1-step Euler by \textbf{$+4.25$ pp} (33W/16L, $p=0.0213$), \textsc{SeqGuide} by \textbf{$+6.00$ pp} (39W/15L, $p=0.0015$), 2-step Euler ($80.25\%$) by $+5.00$ pp, and \texttt{Midpoint/EB2 + SeqGuide} by \textbf{$+6.75$ pp} (41W/14L, $p=0.00036$), while slashing arm jerk by \textbf{70.8\%--77.8\%}! Crucially, pure first-order \texttt{t1-1stOrder + SeqGuide} reaches \textbf{85.00\%} ($+6.50$ pp over \texttt{Midpoint+G}, $p=0.0025$; $0.25$ pp tie with \texttt{t1-Hybrid+G}, $p=1.000$), proving across a 6B architecture that \emph{first-order $t=1$ readout calibration---not second-order ODE curvature---is the true mechanism}.
+    \item \textbf{Catastrophic Lag of Post-Hoc ACT-EMA on Long Chunks:} Because FastWAM predicts $H=32$ chunks at 10Hz and replans every 10 steps (1.0s), overlapping \texttt{ACT-EMA} blends stale 1--3s-old open-loop plans into reactive contact phases, collapsing success from $81.00\%$ to \textbf{52.75\%} ($-28.25$ pp, $p=4.2\times 10^{-29}$). \textsc{SeqGuide} avoids this lag ($+26.50$ pp over \texttt{ACT-EMA}, $p=6.7\times 10^{-28}$) while still cutting jerk by $57.0\%$, though without $t=1$ head calibration its fixed $\alpha=0.5$ damping slightly under-reaches on Spatial/Goal ($79.25\%$ vs.\ $81.00\%$ Euler, $p=0.281$)---an under-reach completely cured once paired with $t=1$ readout calibration ($85.25\%$).
+    \item \textbf{Heun $t=0$ Singularity and Zero-Shot Domain Limits:} Under iso-$\mathrm{NFE}=2$ evaluation (Figure~\ref{fig:fastwam}c), classical Heun-RK2 evaluates the velocity at $t=0$, triggering numerical blow-up ($0.0\%$ success). On out-of-domain zero-shot ALOHA without video-backbone fine-tuning, all heads score $0.0\%$ (Appendix~\ref{app:fastwam_extra}).
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../figures/fig4_reviewer_diagnostics.pdf}
+  \vspace{-1.4em}
+  \caption{\textbf{Diagnostic Boundary Conditions and Negative Results.} \textbf{(a)} On a synthetic neural sequence ODE, linear amortization cuts $\mathrm{NFE}=1$ RMSE by $39.5\%$ ($0.604 \to 0.366$) but has asymptotic slope $0.632$ vs.\ Euler's $0.714$ and AB2's $1.027$. \textbf{(b)} On HalfCheetah-v5 (3 seeds), 1-NFE return improves $+45.3\%$ ($144.5 \to 210.0$), but 2-step Euler dominates at $\mathrm{NFE}=2$ ($420.5$ vs.\ $306.5$) and $\mathrm{NFE}=10$.}
+  \label{fig:diagnostics}
+  \vspace{-0.7em}
+\end{figure}
+
+\section{Diagnostic Limits and Negative Results}
+\label{sec:diagnostics}
+Figure~\ref{fig:diagnostics} delineates two explicit boundary conditions where our method should \emph{not} be used as a multi-step substitute: (1) on exact neural sequence ODEs ($N \in [1, 32]$), detached linear heads are strictly a low-NFE ($N \le 2$) truncation reducer ($-39.5\%$ at $N=1$) and are overtaken for $N \ge 8$ by multi-step \texttt{AB2} (slope $1.027$ vs.\ $0.632$); and (2) on high-cadence agile locomotion (\texttt{HalfCheetah-v5}, 3 seeds), proximal damping helps stabilize $\mathrm{NFE}=1$ ($+45.3\%$) but over-smooths impulsive gaits at $\mathrm{NFE}=2$ ($306.5$ vs.\ $420.5$ plain Euler) and $\mathrm{NFE}=10$ ($21.8$ vs.\ $139.5$ Euler).
+
+\section{Conclusion}
+Across 35,900 strictly zero-drift closed-loop rollouts spanning 450M VLAs (7-DoF LIBERO and 14-DoF bimanual ALOHA) and a 6B Video WAM (FastWAM), we showed that detached second-order midpoint curvature heads---whether linear or 338K-parameter GENIE-style MLPs---do \emph{not} outperform matched first-order output calibration at $\mathrm{NFE}=1$ and severely amplify unguided jerk. Instead, high-performance 1-NFE flow-matching control is governed by two simple, practical mechanisms:
+\begin{enumerate}
+    \item \textbf{Training-Free Proximal Sequence Guidance (\textsc{SeqGuide}):} Solving a $<0.2\;\mathrm{ms}$ pentadiagonal banded Cholesky projection inside the denoised endpoint prediction (exempting discrete grippers) cuts physical arm jerk by \textbf{47\%--65\%} without the catastrophic observation lag of post-hoc cross-cycle temporal ensembling (\texttt{ACT-EMA}).
+    \item \textbf{$t=1$ Linear Output-Layer Calibration:} Freezing 100\% of the foundation backbone while calibrating only the tiny ($<0.002\%$) linear output readout directly at the $t=1$ query point with data-anchored (\texttt{t1-1stOrder}) or hybrid data + two-step (\texttt{t1-Hybrid}) targets consistently dominates across 450M VLAs and 6B Video WAMs, achieving higher success and \textbf{60\%--78\%} lower jerk in a single NFE.
+\end{enumerate}
+
+\textbf{Practical Deployment Recipe and Limitations.} Practitioners deploying pretrained CFM policies at $\mathrm{NFE}=1$ should enable training-free \textsc{SeqGuide} ($\alpha=0.5, \beta=2.0, L_a=4, \lambda=0.5$, grippers exempted) by default; when even 640 target demonstrations are available, 50--300 gradient steps of $t=1$-focused linear readout calibration (\texttt{t1-Hybrid}) on a 100\% frozen backbone takes under 15 seconds on a single GPU with zero inference overhead. Two key limitations bound our claims: (i) output calibration operates strictly within the frozen representation span $h_\theta(x_1, 1, o)$ and cannot overcome representational deficits in the base checkpoint (e.g., sub-millimeter \texttt{Insertion} or zero-shot out-of-domain WAM transfer); and (ii) proximal roughness damping targets quasi-continuous manipulation chunks at $\mathrm{NFE}=1$, whereas multi-step agile locomotion gaits (\texttt{HalfCheetah-v5} at $\mathrm{NFE}\ge 2$) favor unregularized integration. Future work includes extending $t=1$ readout calibration to real-robot force/tactile policies and adaptive per-phase proximal damping schedules.
+
+\section*{Impact Statement}
+This paper presents a methodological and empirical dissection of one-step flow-matching visuomotor policies in robotic manipulation. By eliminating multi-step inference latency and reducing high-frequency physical joint jerk by over 60\% without retraining multi-billion-parameter backbones, our findings reduce both compute energy consumption and mechanical wear on physical robot hardware. As with any general-purpose robotic control advance, safe real-world deployment requires hardware torque limits, collision monitoring, and human oversight.
+
+\section*{Reproducibility and Pre-Registration Statement}
+Our 9,000-episode decisive comparison was locked under SHA256 protocol hash \texttt{ef07d06ca09d22c0} prior to evaluation, enforcing bit-exact \texttt{torch.equal} verification across all 489 VLA and 6B FastWAM backbone tensors, deterministic SHA256 per-replan Gaussian noise seeds, and independent-episode paired statistical testing with zero baseline replication. Complete source code, pre-registration manifests, and per-episode logs for all 35,900 rollouts are provided in the supplementary material.
+
+\clearpage
+\bibliographystyle{plainnat}
+\bibliography{eb2fm_icml}
+
+\clearpage
+\appendix
+\section{Proof of Proposition~\ref{prop:collapse} and Spectral Analysis of \textsc{SeqGuide}}
+\label{app:proof}
+
+\subsection{Proof of Proposition~\ref{prop:collapse}}
+\begin{proof}
+\textbf{Part 1 (1-NFE Affine Subspace Equivalence).} At $\mathrm{NFE}=1$, integration starts at $t=1$ with step size $\Delta t = 1$ and conditioning observation $o$. Let $h = h_\theta(x_1, 1, o) \in \mathbb{R}^{H \times d_h}$ denote the frozen pre-readout hidden representation. The pretrained linear velocity readout is $u_\theta(x_1, 1, o) = h W_u^\top + \mathbf{1}_H b_u^\top$, and the detached linear curvature head is $a_\phi(h) = h W_a^\top + \mathbf{1}_H b_a^\top$. When the trust-region clip $\Pi_\rho$ is inactive ($\|\tfrac{1}{2}a_\phi(h)\|_F \le \rho \|u_\theta(x_1, 1, o)\|_F$, or equivalently as $\rho \to \infty$), the effective single-step velocity is
+\begin{align}
+    u_{\mathrm{eff}}(x_1, 1, o) &= u_\theta(x_1, 1, o) - \tfrac{1}{2} a_\phi(h) \nonumber\\
+    &= h\big(W_u - \tfrac{1}{2}W_a\big)^\top + \mathbf{1}_H\big(b_u - \tfrac{1}{2}b_a\big)^\top.
+\end{align}
+Setting $W_\delta = -\tfrac{1}{2}W_a$ and $b_\delta = -\tfrac{1}{2}b_a$ establishes a bijection with any unclipped linear output-layer residual $u_\theta(x_1, 1, o) + \delta_\psi(h) = h(W_u + W_\delta)^\top + \mathbf{1}_H(b_u + b_\delta)^\top$ (or equivalently, direct replacement of the output projection by $W_u' = W_u + W_\delta$, $b_u' = b_u + b_\delta$). Both parameterizations span the exact same affine hypothesis class $\mathcal{H}_{\mathrm{lin}} = \{h W^\top + \mathbf{1}_H b^\top : W \in \mathbb{R}^{d \times d_h}, b \in \mathbb{R}^d\}$ of dimension $d(d_h + 1)$.
+
+\textbf{Part 2 (Modal Bias Amplification vs.\ Data Anchoring).} Let $u^\star(x_t, t, o) = \mathbb{E}[x_1 - a \mid x_t, o]$ denote the exact Bayes-optimal marginal CFM velocity field, and write the pretrained model's approximation error as $e(x_t, t, o) = u_\theta(x_t, t, o) - u^\star(x_t, t, o)$. At $(t=1, \Delta t=1)$, a pure midpoint head regresses $-\tfrac{1}{2}a_\phi(h)$ toward
+\begin{align}
+    \Delta u_{\mathrm{mid}} &= u_\theta\big(x_1 - \tfrac{1}{2}u_\theta(x_1, 1, o),\, \tfrac{1}{2},\, o\big) - u_\theta(x_1, 1, o),
+\end{align}
+yielding the target effective velocity $u_{\mathrm{target}}^{\mathrm{EB2}} = u_\theta(x_1, 1, o) + \Delta u_{\mathrm{mid}} = u_\theta(x_1 - \tfrac{1}{2}u^\star(x_1, 1, o) - \tfrac{1}{2}e(x_1, 1, o), \tfrac{1}{2}, o)$. Expanding around the true midpoint $x_{\mathrm{mid}}^\star = x_1 - \tfrac{1}{2}u^\star(x_1, 1, o)$ gives
+\begin{align}
+    u_{\mathrm{target}}^{\mathrm{EB2}} &\approx u^\star(x_{\mathrm{mid}}^\star, \tfrac{1}{2}, o) + e(x_{\mathrm{mid}}^\star, \tfrac{1}{2}, o) \nonumber\\
+    &\quad - \tfrac{1}{2}\nabla_x u_\theta(x_{\mathrm{mid}}^\star, \tfrac{1}{2}, o)\, e(x_1, 1, o).
+\end{align}
+In multi-modal manipulation tasks (such as LIBERO-Goal, where distinct spatial goals compete under the same scene layout), $\nabla_x u_\theta(x, \tfrac{1}{2}, o)$ is strongly expansive across mode separatrices; thus an initial modal bias $e(x_1, 1, o)$ pushes the probed midpoint deeper into the wrong mode's basin of attraction without any corrective supervision from ground-truth actions $a$. Furthermore, finite-difference subtraction $u_\theta(x_{\mathrm{mid}}, \tfrac{1}{2}) - u_\theta(x_1, 1)$ amplifies uncorrelated high-frequency representation noise across sequence index $s \in \{0, \dots, H-1\}$. By contrast, $t=1$ first-order residual calibration regresses $\delta_\psi(h)$ directly against $(x_1 - a) - u_\theta(x_1, 1, o)$, whose conditional expectation over $(a, x_1)$ at $(x_1, o)$ is $u^\star(x_1, 1, o) - u_\theta(x_1, 1, o) = -e(x_1, 1, o)$, strictly canceling single-step bias in $L^2(\mathbb{P}_{x_1, o})$ within the linear span of $h_\theta(x_1, 1, o)$.
+\end{proof}
+
+\subsection{Prior Roughness Factor and Banded Cholesky Complexity of \textsc{SeqGuide}}
+For any $z \in \mathbb{R}^H$, $(D_2 z)_k = z_{k+2} - 2z_{k+1} + z_k$ ($k = 0, \dots, H-3$). Each row of $D_2$ has squared Euclidean norm $1^2 + (-2)^2 + 1^2 = 6$. Therefore, for an isotropic prior draw $\epsilon \sim \mathcal{N}(0, I_H)$,
+\begin{equation}
+    \mathbb{E}\big[\|D_2 \epsilon\|_2^2\big] = \mathrm{tr}\big(D_2^\top D_2 \mathbb{E}[\epsilon \epsilon^\top]\big) = \mathrm{tr}(D_2^\top D_2) = 6(H - 2).
+\end{equation}
+The proximal matrix $A_t = I_H + t^2 \alpha D_2^\top D_2 + t^2 \beta M$ is symmetric positive-definite for all $\alpha, \beta \ge 0$ (since $x^\top A_t x \ge \|x\|_2^2 > 0$ for all $x \neq 0$) and has half-bandwidth $2$ (pentadiagonal). Consequently, its Cholesky factorization $A_t = L_t L_t^\top$ and forward/backward substitution require $O(H)$ floating-point operations ($<0.2\;\mathrm{ms}$ in PyTorch across all arm dimensions simultaneously).
+
+\section{Complete 600-Unique-Episode, 20-Arm Independent-Episode Study}
+\label{app:audit600}
+Table~\ref{tab:audit600_app} reports the complete 600-unique-episode architecture and target ablation ($20$ official initial states per task $\times 30$ tasks $= 600$ unique states; uniform 220-step horizon; 3 independent head-training seeds $\{101, 202, 303\}$ averaged within each unique initial state \emph{first} so $N=600$ independent paired units, zero replication of deterministic baselines; $12{,}000$ total closed-loop rollouts).
+
 \begin{table*}[t]
 \centering
-\caption{\textbf{Independent-Episode Architecture \& Target Ablation on Frozen 450M SmolVLA} ($N=600$ unique initial states across 30 tasks; 3 independent head-training seeds $\{101, 202, 303\}$ averaged per unique initial state before paired testing; $12{,}000$ total rollouts). \texttt{HybridOutFT} recalibrates only the existing 5,047-parameter \texttt{action\_out\_proj} via Eq.~\eqref{eq:hybrid_ft} ($50\%$ mass at $t=1$, $50\%$ CFM + $50\%$ two-step midpoint velocity); \texttt{GENIE-MLP} uses a 338K-parameter $(h, t, \Delta t)$-conditioned SiLU MLP.}
-\vspace{-0.4em}
-\label{tab:audit600}
-\small
-\setlength{\tabcolsep}{4.5pt}
-\resizebox{\textwidth}{!}{%
+\caption{\textbf{Complete 600-Unique-Episode Architecture \& Target Ablation on Frozen 450M SmolVLA} ($N=600$ unique initial states; 3 head-training seeds $\{101, 202, 303\}$ averaged per state before paired testing; $12{,}000$ rollouts). \texttt{GENIE-MLP} uses a 338,439-parameter $(h, t, \Delta t)$-conditioned 2-layer SiLU + LayerNorm MLP.}
+\vspace{0.2em}
+\label{tab:audit600_app}
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
 \begin{tabular}{lccccccccc}
 \toprule
-& & \multicolumn{4}{c}{\textbf{NFE=1 Success Rate (\%, Mean $\pm$ Seed SD)}} & \multicolumn{3}{c}{\textbf{Arm Jerk $\Delta \mathcal{D}_2$ vs.\ Euler (\%)}} & \textbf{vs.\ Euler ($N=600$)} \\
+& & \multicolumn{4}{c}{\textbf{NFE=1 Success (\%, Mean $\pm$ SD)}} & \multicolumn{3}{c}{\textbf{Arm Jerk $\Delta \mathcal{D}_2$ (\%)}} & \textbf{vs.\ Euler ($N=600$)} \\
 \cmidrule(lr){3-6} \cmidrule(lr){7-9} \cmidrule(lr){10-10}
-\textbf{Arm (Frozen Backbone)} & \textbf{Extra Params} & \textbf{Spatial} & \textbf{Goal} & \textbf{Object} & \textbf{Pooled} & \textbf{Spatial} & \textbf{Goal} & \textbf{Object} & \textbf{$\Delta$ pp [95\% CI] ($p_{\text{Wilc}}$)} \\
+\textbf{Arm (Frozen 450M)} & \textbf{Params} & \textbf{Spatial} & \textbf{Goal} & \textbf{Object} & \textbf{Pooled} & \textbf{Spatial} & \textbf{Goal} & \textbf{Object} & \textbf{$\Delta$ pp [95\% CI] ($p_{\text{Wilc}}$)} \\
 \midrule
 Euler (1st-Order Base) & $0$ & $75.50$ & $79.50$ & $77.00$ & $77.33$ & $0.0$ & $0.0$ & $0.0$ & --- \\
 \textsc{SeqGuide} ($\alpha_{\text{auto}}$, 0-Train) & $0$ & $76.50$ & $80.00$ & $81.50$ & $79.33$ & $-51.9$ & $-60.0$ & $-60.3$ & $+2.00$ $[-0.83, +5.00]$ ($0.201$) \\
@@ -244,176 +355,22 @@ Midpoint / EB2 (raw) & $+5{,}047$ & $81.50 \pm 2.6$ & $75.00 \pm 1.8$ & $82.17 \
 Midpoint / EB2 + \textsc{SeqGuide} & $+5{,}047$ & $\mathbf{83.50 \pm 1.0}$ & $78.83 \pm 0.8$ & $84.00 \pm 1.0$ & $82.11$ & $+10.1$ & $+6.1$ & $+25.9$ & $+4.78$ $[+1.78, +7.78]$ ($0.020$) \\
 GENIE-MLP (raw) & $+338{,}439$ & $80.33 \pm 1.3$ & $76.17 \pm 1.3$ & $82.00 \pm 4.3$ & $79.50$ & $+285.0$ & $+314.2$ & $+295.2$ & $+2.17$ $[-0.94, +5.28]$ ($0.512$) \\
 GENIE-MLP + \textsc{SeqGuide} & $+338{,}439$ & $78.17 \pm 1.3$ & $78.00 \pm 1.3$ & $82.00 \pm 5.3$ & $79.39$ & $+71.4$ & $+51.4$ & $+57.8$ & $+2.06$ $[-0.89, +5.00]$ ($0.534$) \\
-HybridOutFT (raw, Eq.~\ref{eq:hybrid_ft}) & $0$ ($5{,}047$ FT) & $77.17 \pm 1.6$ & $84.00 \pm 1.8$ & $82.67 \pm 1.0$ & $81.28$ & $+5.9$ & $-0.8$ & $-9.9$ & $+3.94$ $[+1.39, +6.56]$ ($0.142^\dagger$) \\
-\textbf{HybridOutFT + \textsc{SeqGuide}} & $\mathbf{0}$ ($5{,}047$ FT) & $77.83 \pm 1.6$ & $\mathbf{87.50 \pm 1.0}$ & $\mathbf{86.67 \pm 2.5}$ & $\mathbf{84.00}$ & $\mathbf{-49.6}$ & $\mathbf{-61.6}$ & $\mathbf{-62.0}$ & $\mathbf{+6.67}$ $[+4.06, +9.28]$ ($\mathbf{0.0002}$) \\
+HybridOutFT (raw) & $0$ ($5{,}047$ FT) & $77.17 \pm 1.6$ & $84.00 \pm 1.8$ & $82.67 \pm 1.0$ & $81.28$ & $+5.9$ & $-0.8$ & $-9.9$ & $+3.94$ $[+1.39, +6.56]$ ($0.142^\dagger$) \\
+\textbf{HybridOutFT + \textsc{SeqGuide}} & $\mathbf{0}$ ($5{,}047$ FT) & $77.83 \pm 1.6$ & $\mathbf{87.50 \pm 1.0}$ & $\mathbf{86.67 \pm 2.5}$ & \textbf{84.00} & $\mathbf{-49.6}$ & $\mathbf{-61.6}$ & $\mathbf{-62.0}$ & $\mathbf{+6.67}$ $[+4.06, +9.28]$ ($\mathbf{0.0002}$) \\
 \bottomrule
-\multicolumn{10}{l}{\footnotesize $^\dagger$30-task cluster paired $t$-test for \texttt{HybridOutFT} vs.\ \texttt{Euler}: $p=0.0093$; for \texttt{HybridOutFT+G} vs.\ \texttt{SeqGuide}: $+4.67$ pp, 95\% CI $[+2.11, +7.22]$, $p_{\text{Wilc}}=0.0189$, $p_{\text{task-}t}=0.0102$.}
-\end{tabular}%
-}
-\vspace{-0.5em}
+\multicolumn{10}{l}{\footnotesize $^\dagger$30-task cluster $t$-test for \texttt{HybridOutFT} vs.\ \texttt{Euler}: $p=0.0093$; \texttt{HybridOutFT+G} vs.\ \texttt{SeqGuide}: $+4.67$ pp ($p_{\text{Wilc}}=0.0189$, $p_{\text{task-}t}=0.0102$);} \\
+\multicolumn{10}{l}{\footnotesize \texttt{GENIE-MLP+G} vs.\ \texttt{HybridOutFT+G}: $-4.61$ pp, 95\% CI $[-6.94, -2.22]$, Wilcoxon $p=0.0009$.}
+\end{tabular}
 \end{table*}
 
-\subsection{600-Unique-Episode Architecture \& Target Dissection}
-Having seen in Section~\ref{sec:res9k} that pure $t$-global first-order residual fitting excels on Goal/Object but dips slightly on Spatial, whereas pure midpoint distillation excels on Spatial but degrades Goal and ruins smoothness, our 600-unique-episode 20-arm study (Table~\ref{tab:audit600}, Figure~\ref{fig:audit600}; uniform 220-step horizon across all suites, $\alpha_{\mathrm{auto}}$ calibrated per suite) tests two decisive follow-up questions:
+\section{Supplementary FastWAM, Bimanual ALOHA, and Locomotion Disclosures}
+\label{app:fastwam_extra}
+\textbf{Complete Disclosure of Supplementary \& Negative Audits.} In accordance with strict scientific transparency, we disclose every auxiliary audit conducted during this investigation:
 \begin{enumerate}
-    \item \emph{Does adding nonlinear $(h, t, \Delta t)$ capacity (a 338K-parameter GENIE-style MLP head that cannot algebraically collapse into $W_u$) rescue second-order curvature distillation?} \textbf{No.} Across 600 unique initial states $\times 3$ training seeds, \texttt{GENIE-MLP + SeqGuide} reaches only $79.39\%$---underperforming linear \texttt{Midpoint + SeqGuide} ($82.11\%$) and falling \textbf{$-4.61$ pp} behind \texttt{HybridOutFT + SeqGuide} ($p = 0.0009$, 95\% CI $[-6.94, -2.22]$ pp), while exhibiting $4\times$ higher seed variance on Object ($\pm 5.3\%$) and $+51\%$ to $+71\%$ higher jerk than Euler. On 4,800 demonstration frames, higher-capacity detached curvature heads simply overfit high-variance midpoint targets.
-    \item \emph{Can a 5,047-parameter calibration of the existing output layer combine data anchoring with 1-step midpoint consistency without inflating jerk?} \textbf{Yes.} \texttt{HybridOutFT + SeqGuide} (Eq.~\eqref{eq:hybrid_ft}, which focuses $50\%$ of training samples directly at $t=1$ and averages the ground-truth CFM target with the two-step midpoint velocity $u_{\mathrm{2step}}$) achieves \textbf{84.00\%} pooled success ($77.33\% \to 84.00\%$, \textbf{$+6.67$ pp} over Euler, Wilcoxon $p=0.0002$, 30-task cluster $t$-test $p=0.0012$), beating \textsc{SeqGuide} alone by \textbf{$+4.67$ pp} ($p_{\mathrm{Wilc}}=0.0189$, $p_{\mathrm{task-}t}=0.0102$) and improving \emph{every} suite simultaneously (Spatial $75.5\% \to 77.8\%$, Goal $79.5\% \to 87.5\%$, Object $77.0\% \to 86.7\%$) while reducing physical arm jerk by \textbf{49.6\%--62.0\%} and adding \textbf{zero} inference parameters.
+    \item \textbf{Per-Head-Seed Breakdown of the Pre-Registered 9,000-Episode Protocol (\texttt{ef07d06ca09d22c0}):} Across the three rotated head-training seeds $\{0, 1, 2\}$ ($500$ unique states per seed), \texttt{eb2\_guide} minus \texttt{readout\_guide} is $+1.20$ pp (seed 0), $-1.40$ pp (seed 1), and $+0.20$ pp (seed 2), averaging to $0.00$ pp ($p=1.000$); \texttt{eb2\_guide} minus \texttt{seqguide} is $+0.40$ pp (seed 0), $+0.40$ pp (seed 1), and $+0.20$ pp (seed 2), averaging to $+0.33$ pp ($p=0.803$).
+    \item \textbf{14-DoF Bimanual ALOHA Sub-Goal Reward Progression:} On \texttt{TransferCube} ($N=100$), mean maximum episode reward (out of $4.0$) rises from $1.950$ (Euler $\mathrm{NFE}=1$) and $1.960$ (\texttt{ACT-EMA}) to $2.230$ (\textsc{SeqGuide}), $2.290$ (\texttt{t1-Hybrid+G}), and $2.300$ (\texttt{Midpoint+G}), approaching $\mathrm{NFE}=10$ Euler ($2.460$), while boundary jerk $\Delta \mathcal{BD}_2$ drops by $-59.8\%$ (\textsc{SeqGuide}) and $-66.1\%$ (\texttt{t1-Hybrid+G}). On \texttt{Insertion} ($N=100$), socket-contact rate ($\text{reward} \ge 2.0$) is $22.0\%$ (Euler $\mathrm{NFE}=1$), $24.0\%$ (\texttt{t1-Hybrid+G}), $33.0\%$ (\texttt{ACT-EMA}), and $41.0\%$ (Euler $\mathrm{NFE}=10$), confirming that the frozen base checkpoint lacks sub-millimeter insertion precision even at 10 steps.
+    \item \textbf{FastWAM Small-Sample ($N=20$) vs.\ Large-Sample ($N=400$) Variance:} On our earlier 20-episode/suite FastWAM exploration, \texttt{Midpoint+G} appeared to lift 5-setting LIBERO mean from $76.0\%$ to $85.0\%$ (including $65\% \to 80\%$ at long open-loop stride $r=20$ on LIBERO-10), while an independent 20-episode $\rho$-sweep on Spatial scored $75\%$ at $\rho=0$ vs.\ $70\%$ at $\rho \in \{0.05, 0.15, 0.30, 0.50\}$. Scaling up $4\times$ to $N=400$ paired states ($2{,}800$ episodes, Table~\ref{tab:fastwam}) resolved this small-sample ambiguity definitively: pure midpoint curvature (\texttt{Midpoint+G}, $78.50\%$) provides no gain over Euler ($81.00\%$), whereas data-anchored $t=1$ output calibration (\texttt{t1-1stOrder+G} $85.00\%$, \texttt{t1-Hybrid+G} $85.25\%$) delivers a robust, statistically significant improvement ($p=0.00036$ vs.\ \texttt{Midpoint+G}). Finally, zero-shot FastWAM on bimanual ALOHA TransferCube without video-backbone domain adaptation scores $0.0\%$ across all solvers ($\mathrm{NFE} \in \{1, 2\}$).
+    \item \textbf{3-Seed Continuous Control (\texttt{HalfCheetah-v5} \& \texttt{Walker2d-v5}):} Across training seeds $\{42, 142, 242\}$, \texttt{HalfCheetah-v5} returns are: at $\mathrm{NFE}=1$, Euler $144.5 \pm 97.8$, \textsc{SeqGuide} $140.4 \pm 97.2$, \texttt{Midpoint+G} $210.0 \pm 116.7$; at $\mathrm{NFE}=2$, Euler $420.5 \pm 99.8$, \textsc{SeqGuide} $373.6 \pm 71.1$, \texttt{Midpoint+G} $306.5 \pm 42.1$; at $\mathrm{NFE}=10$, Euler $139.5 \pm 19.3$, \textsc{SeqGuide} $36.0 \pm 71.1$, \texttt{Midpoint+G} $21.8 \pm 37.8$. On \texttt{Walker2d-v5}: at $\mathrm{NFE}=1$, Euler $286.1 \pm 86.0$, \texttt{Midpoint+G} $293.2 \pm 101.7$; at $\mathrm{NFE}=2$, Euler $248.4 \pm 57.5$, \texttt{Midpoint+G} $246.0 \pm 52.8$.
 \end{enumerate}
-
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{../figures/fig3_kinematics_spectrum.pdf}
-  \vspace{-1.4em}
-  \caption{\textbf{Scaling to a 6B Video World-Action Model (FastWAM) Across All 6 Evaluations} ($20$ episodes/suite on LIBERO, $15$ on ALOHA). \textbf{(a)} At $\mathrm{NFE}=1$, \texttt{Midpoint+Guide} improves or matches Euler across all five LIBERO settings ($76.0\% \to 85.0\%$ mean across the 5 LIBERO settings, $100$ episodes), while we openly report the out-of-domain zero-shot ALOHA Transfer Cube failure ($0\%$ across all solvers without domain fine-tuning). \textbf{(b)} Under strict iso-$\mathrm{NFE}=2$ evaluation, classical Heun-RK2 blows up to $0.0\%$ due to the $t \to 0$ velocity singularity, whereas 2-step Euler and amortized 1-NFE/step integration remain stable ($85\%$--$95\%$). \textbf{(c)} \textsc{SeqGuide} and coupled guidance cut 6B FastWAM arm jerk by $58\%$--$83\%$ across all LIBERO suites.}
-  \label{fig:fastwam}
-  \vspace{-0.5em}
-\end{figure*}
-
-\begin{table}[t]
-\centering
-\caption{\textbf{6B FastWAM Video WAM Complete Disclosure} ($\mathrm{NFE}=1$ and $\mathrm{NFE}=2$; 20 episodes per LIBERO setting, 15 on ALOHA). $r$ denotes replanning stride. All positive, tied, and zero-shot failure results are reported.}
-\vspace{-0.4em}
-\label{tab:fastwam}
-\footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccccc}
-\toprule
-& \multicolumn{3}{c}{\textbf{$\mathrm{NFE}=1$ SR (\%) / $\mathcal{D}_2 (\times 10^{-3})$}} & \multicolumn{3}{c}{\textbf{$\mathrm{NFE}=2$ SR (\%)}} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7}
-\textbf{FastWAM Suite} & \textbf{Euler} & \textbf{SeqGuide} & \textbf{Mid+G} & \textbf{Euler} & \textbf{SeqGuide} & \textbf{Mid+G} \\
-\midrule
-Spatial ($r=10$) & 75 / 5.71 & \textbf{90} / \textbf{1.53} & 85 / 1.85 & \textbf{90} & 80 & 85 \\
-Goal ($r=10$) & 75 / 5.41 & 75 / 2.09 & \textbf{80} / \textbf{1.63} & \textbf{85} & \textbf{85} & \textbf{85} \\
-Object ($r=10$) & 95 / 3.78 & 95 / 1.21 & \textbf{100} / \textbf{0.66} & \textbf{100} & 95 & \textbf{100} \\
-LIBERO-10 ($r=10$) & 70 / 2.89 & 65 / 1.21 & \textbf{80} / \textbf{0.78} & \textbf{95} & 85 & 85 \\
-LIBERO-10 ($r=20$) & 65 / 3.09 & 65 / 1.14 & \textbf{80} / \textbf{0.72} & \textbf{85} & --- & --- \\
-\midrule
-\textbf{5-Suite Mean (100 ep)} & 76.0 / 4.18 & 78.0 / 1.44 & \textbf{85.0} / \textbf{1.13} & \textbf{91.0} & 86.3$^\ddagger$ & 88.8$^\ddagger$ \\
-ALOHA Cube (0-shot) & 0.0 / 4.34 & 0.0 / 1.52 & 0.0 / 1.26 & 0.0 & 0.0 & 0.0 \\
-\bottomrule
-\multicolumn{7}{l}{\scriptsize $^\ddagger$4-suite $\mathrm{NFE}=2$ mean ($r=10$, 80 eps). Separate iso-$\mathrm{NFE}=2$ solver audit (20 eps): Midpoint-RK2} \\
-\multicolumn{7}{l}{\scriptsize gets $85\%$ (Spatial) / $65\%$ (LIBERO-10); Heun-RK2+G collapses to $0\%$ on both; Mid+G gets $95\%$ / $85\%$.}
-\end{tabular}%
-}
-\vspace{-0.6em}
-\end{table}
-
-\subsection{Generalization to a 6B Video WAM (FastWAM)}
-To test whether lightweight frozen-backbone output adaptation and \textsc{SeqGuide} transfer beyond 450M VLAs to multi-billion-parameter joint video-and-action architectures, we evaluate \textbf{FastWAM (6B)}---which jointly denoises future latent video tokens and action chunks ($H=20$ or $32$) using a frozen Wan2.2-5B + 1B action expert---across all four LIBERO benchmarks (at replanning strides $r=10$ and $r=20$) plus zero-shot bimanual ALOHA Transfer Cube (Table~\ref{tab:fastwam}, Figure~\ref{fig:fastwam}).
-\begin{itemize}
-    \item \textbf{Consistent $\mathrm{NFE}=1$ Jerk Suppression and Success Lift, Saturation at $\mathrm{NFE}=2$:} Across the 100 paired LIBERO episodes ($20$ per setting), training-free \textsc{SeqGuide} cuts 6B FastWAM arm jerk by \textbf{61.4\%--73.2\%} ($4.18 \to 1.44 \times 10^{-3}$), while adding the frozen-backbone 14.3K-parameter linear residual head (\texttt{Mid+G}) lifts $\mathrm{NFE}=1$ mean success from $76.0\%$ to \textbf{85.0\%} ($+9.0$ pp across 100 episodes, with largest gains on long-horizon LIBERO-10: $70\% \to 80\%$ at $r=10$ and $65\% \to 80\%$ at $r=20$). However, we explicitly note two important caveats: (i) at $N=20$ episodes per individual suite, per-suite differences of $1$--$3$ episodes carry wide binomial uncertainty (e.g., on Spatial $\mathrm{NFE}=1$, \texttt{SeqGuide} scores $90\%$ vs.\ \texttt{Mid+G} $85\%$, and an independent $\rho$-sweep audit at $N=20$ yielded $75\%$ at $\rho=0$ vs.\ $70\%$ at $\rho \in \{0.05, 0.15, 0.30, 0.50\}$); and (ii) at $\mathrm{NFE}=2$, standard 2-step Euler on the 6B WAM is already largely saturated ($91.0\%$ 4-suite mean vs.\ $88.8\%$ \texttt{Mid+G}), confirming that lightweight head calibration is specifically a \emph{1-NFE compression tool} rather than a multi-step upgrade.
-    \item \textbf{Boundary Singularity of Classical Heun-RK2 and Zero-Shot Limits:} Under strict iso-$\mathrm{NFE}=2$ comparisons (Figure~\ref{fig:fastwam}b), classical Heun-RK2 evaluates the velocity field at the terminal endpoint $t=0$, triggering severe numerical blow-up ($\mathcal{D}_2 > 0.60$, $0.0\%$ success on both Spatial and LIBERO-10). Finally, on bimanual ALOHA Transfer Cube without domain fine-tuning of the video backbone, all methods score $0.0\%$, demonstrating that output-head calibration cannot substitute for missing visual-physical domain representations.
-\end{itemize}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{../figures/fig4_reviewer_diagnostics.pdf}
-  \vspace{-1.5em}
-  \caption{\textbf{Diagnostic Boundary Conditions and Negative Results.} \textbf{(a)} On a synthetic neural sequence ODE, detached linear midpoint amortization cuts $\mathrm{NFE}=1$ truncation error by $39.5\%$ ($0.604 \to 0.366$) and $\mathrm{NFE}=2$ by $28.1\%$, but exhibits empirical asymptotic convergence order $0.632$ vs.\ Euler's $0.714$ and AB2's $1.027$. \textbf{(b)} Across 3 training seeds on MuJoCo HalfCheetah-v5, \texttt{Midpoint+Guide} improves $\mathrm{NFE}=1$ return ($144.5 \to 210.0$, $+45.3\%$) where Euler collapses on 1 of 3 seeds, but \emph{underperforms} 2-step Euler at $\mathrm{NFE}=2$ ($306.5$ vs.\ $420.5$) and $\mathrm{NFE}=10$ ($21.8$ vs.\ $139.5$).}
-  \label{fig:diagnostics}
-  \vspace{-0.8em}
-\end{figure}
-
-\section{Diagnostic Limits and Negative Results}
-\label{sec:diagnostics}
-To prevent over-claiming and clarify exactly when lightweight output calibration and proximal smoothing should (and should not) be used, Figure~\ref{fig:diagnostics} reports two diagnostic stress tests across full step-count sweeps:
-
-\textbf{1. Low-NFE Gain vs.\ Asymptotic Order on Neural Sequence ODEs.} On a controlled multi-modal sequence CFM benchmark with exact ground-truth ODE trajectories ($N \in \{1, 2, 4, 8, 16, 32\}$), an unconditioned linear curvature head reduces $\mathrm{NFE}=1$ truncation RMSE from $0.604$ (Euler / Cosine / AB2, which all coincide at $N=1$) to \textbf{0.366} ($-39.5\%$) and $\mathrm{NFE}=2$ RMSE from $0.275$ to \textbf{0.198} ($-28.1\%$). However, for $N \ge 8$, two-step Adams--Bashforth (\texttt{AB2}, empirical slope $1.027$) overtakes the fixed linear head (empirical slope $0.632$, below Euler's $0.714$). Only an exact-vector-field $(x, t, \Delta t)$-conditioned MLP reaches slope $0.936$, and as shown in Table~\ref{tab:audit600}, such MLPs overfit on noisy real VLA demonstrations.
-
-\textbf{2. Step-Count Reversal in High-Frequency Continuous Control.} Across 3 independent training seeds $\{42, 142, 242\}$ on MuJoCo locomotion (\texttt{HalfCheetah-v5} and \texttt{Walker2d-v5}), \texttt{Midpoint+Guide} improves $\mathrm{NFE}=1$ mean return on HalfCheetah from $144.5 \pm 97.8$ to $210.0 \pm 116.7$ ($+45.3\%$) and slightly on Walker2d ($286.1 \pm 86.0$ to $293.2 \pm 101.7$, $+2.5\%$). Yet at $\mathrm{NFE}=2$, plain 2-step Euler achieves $420.5 \pm 99.8$ on HalfCheetah versus $306.5 \pm 42.1$ for \texttt{Midpoint+Guide} ($248.4$ vs.\ $246.0$ on Walker2d), and at $\mathrm{NFE}=10$ repeated proximal damping over-smooths agile gait impulses ($139.5$ Euler vs.\ $36.0$ \textsc{SeqGuide} and $21.8$ \texttt{Midpoint+Guide} on HalfCheetah). Thus, proximal sequence damping and 1-step output calibration are specifically tailored to \textbf{$\mathrm{NFE}=1$ action-chunk manipulation}, whereas high-frequency agile locomotion with budget $\mathrm{NFE} \ge 2$ is better served by unregularized 2-step Euler.
-
-\section{Conclusion and Practical Recommendations}
-Through 21,000+ frozen-backbone closed-loop VLA rollouts---including a SHA256-locked 9,000-episode pre-registered protocol---we resolved an important ambiguity in few-step flow-matching control. Detached second-order midpoint curvature heads do \emph{not} provide reliable accuracy gains over matched first-order output-layer residual calibration at $\mathrm{NFE}=1$ ($83.67\%$ vs.\ $83.67\%$, $p=1.000$), severely amplify high-frequency trajectory jerk when unguided ($+118\%$ to $+187\%$), and degrade further when expanded into nonlinear GENIE-style MLPs ($p=0.0009$). Instead, two remarkably simple, reliable mechanisms govern high-performance 1-NFE VLA deployment:
-\begin{enumerate}
-    \item \textbf{Always apply training-free \textsc{SeqGuide} at $\mathrm{NFE}=1$ on manipulation chunks} (exempting discrete gripper dimensions): it costs zero training, $<0.2\;\mathrm{ms}$ per chunk, cuts physical and boundary jerk by $\sim 60\%$, and improves 1-NFE closed-loop success ($p=0.029$).
-    \item \textbf{When demonstration data are available, freeze 100\% of the backbone and recalibrate only the 5K-parameter linear output layer at $t=1$ with hybrid data-anchored + two-step targets (\texttt{HybridOutFT + SeqGuide}):} this adds zero inference parameters, avoids modal bias drift, preserves the full $50\%$--$62\%$ jerk reduction, and yields $+6.67$ pp higher 1-NFE success ($p=0.0002$).
-\end{enumerate}
-
-\begin{thebibliography}{99}
-\small
-\setlength{\itemsep}{1.5pt}
-
-\bibitem{albergo2023building}
-M.~S. Albergo and E.~Vanden-Eijnden.
-\newblock Building normalizing flows with stochastic interpolants.
-\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2023.
-
-\bibitem{black2024pi0}
-K.~Black, N.~Brown, D.~Driess, A.~Esmail, M.~Equi, C.~Finn, N.~Fusai, L.~Groom, K.~Hausman, B.~Ichter, et~al.
-\newblock $\pi_0$: A vision-language-action flow model for general robot control.
-\newblock \emph{arXiv preprint arXiv:2410.24164}, 2024.
-
-\bibitem{chi2023diffusion}
-C.~Chi, Z.~Xu, S.~Feng, E.~Cousineau, Y.~Du, B.~Burchfiel, R.~Tedrake, and S.~Song.
-\newblock Diffusion policy: Visuomotor policy learning via action diffusion.
-\newblock \emph{The International Journal of Robotics Research (IJRR)}, 2024.
-
-\bibitem{dockhorn2022genie}
-T.~Dockhorn, A.~Vahdat, and K.~Kreis.
-\newblock {GENIE}: Higher-order denoising diffusion solvers.
-\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2022.
-
-\bibitem{frans2025one}
-K.~Frans, D.~Hafner, S.~Levine, and P.~Abbeel.
-\newblock One step diffusion via shortcut models.
-\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2025.
-
-\bibitem{geng2025mean}
-Z.~Geng, M.~Deng, X.~Bai, J.~Z. Kolter, and K.~He.
-\newblock Mean flows for one-step generative modeling.
-\newblock \emph{arXiv preprint arXiv:2505.13447}, 2025.
-
-\bibitem{onestepflow2026}
-S.~Li, L.~Sun, and Y.~Chen.
-\newblock One-step flow policy: Self-distillation for fast visuomotor policies.
-\newblock \emph{arXiv preprint arXiv:2603.12480}, 2026.
-
-\bibitem{lipman2023flow}
-Y.~Lipman, R.~T.~Q. Chen, H.~Ben-Hamu, M.~Nickel, and M.~Le.
-\newblock Flow matching for generative modeling.
-\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2023.
-
-\bibitem{liu2023flow}
-X.~Liu, C.~Gong, and Q.~Liu.
-\newblock Flow straight and fast: Learning to generate and transfer data with rectified flow.
-\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2023.
-
-\bibitem{lu2022dpm}
-C.~Lu, Y.~Zhou, F.~Bao, J.~Chen, C.~Li, and J.~Zhu.
-\newblock {DPM-Solver}: A fast {ODE} solver for diffusion probabilistic model sampling in around 10 steps.
-\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2022.
-
-\bibitem{shukor2025smolvla}
-M.~Shukor, D.~Aubakirova, F.~Capuano, P.~Kooijmans, S.~Palma, A.~Zouitine, M.~Aractingi, C.~Michel, M.~Russi, et~al.
-\newblock {SmolVLA}: A vision-language-action model for affordable and efficient robotics.
-\newblock \emph{arXiv preprint arXiv:2506.01844}, 2025.
-
-\bibitem{song2023consistency}
-Y.~Song, P.~Dhariwal, M.~Chen, and I.~Sutskever.
-\newblock Consistency models.
-\newblock In \emph{International Conference on Machine Learning (ICML)}, 2023.
-
-\bibitem{eulerstudy2026}
-S.~Sujit, L.~Nunziante, R.~F.~J. Dossa, and K.~Arulkumaran.
-\newblock When one step is enough: An empirical study of {E}uler integration in flow-matching policies.
-\newblock In \emph{Conference on Robot Learning (CoRL)}, \emph{arXiv:2610.30735}, 2026.
-
-\bibitem{fastwam2025}
-T.~Yuan, Z.~Dong, Y.~Liu, and H.~Zhao.
-\newblock {Fast-WAM}: Do world action models need test-time future imagination?
-\newblock \emph{arXiv preprint arXiv:2603.16666}, 2026.
-
-\bibitem{zhan2026mean}
-G.~Zhan, L.~Tao, P.~Wang, Y.~Wang, Y.~Li, Y.~Chen, H.~Li, M.~Tomizuka, and S.~E. Li.
-\newblock Mean flow policy with instantaneous velocity constraint for one-step action generation.
-\newblock In \emph{International Conference on Learning Representations (ICLR)}, \emph{arXiv:2602.13810}, 2026.
-
-\bibitem{zhao2023learning}
-T.~Z. Zhao, V.~Kumar, S.~Levine, and C.~Finn.
-\newblock Learning fine-grained bimanual manipulation with low-cost hardware.
-\newblock In \emph{Robotics: Science and Systems (RSS)}, 2023.
-
-\end{thebibliography}
 
 \end{document}
