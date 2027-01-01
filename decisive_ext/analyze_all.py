@@ -41,6 +41,14 @@ ALL_LIBERO_ARMS = [
     "t1_readout_guide",
     "t1_hybrid",
     "t1_hybrid_guide",
+    "lora_cfm_guide",
+    "ofp_lora",
+    "ofp_lora_guide",
+    "c2x2_glb_1st_guide",
+    "c2x2_glb_mid_guide",
+    "c2x2_t1_1st_guide",
+    "c2x2_t1_mid_guide",
+    "c2x2_t1_hyb_guide",
     "euler_nfe2",
     "euler_nfe10",
 ]
@@ -100,20 +108,25 @@ def analyze_libero_1500(dec_dir: Path, ext_dir: Path) -> dict:
                 raise ValueError(f"Duplicate key in decisive/: {k}")
             table[k] = r
 
-    for f in sorted((ext_dir / "episodes").glob("*.jsonl")):
-        for line in f.read_text().splitlines():
-            if not line.strip():
-                continue
-            r = json.loads(line)
-            assert r["base_protocol"] == "ef07d06ca09d22c0"
-            k = (r["arm"], r["suite"], r["task"], r["init"])
-            if k in table:
-                raise ValueError(f"Duplicate key {k}")
-            # Verify exact base_sha and head_seed parity with pre-registered euler episode
-            ref = table[("euler", r["suite"], r["task"], r["init"])]
-            assert r["base_sha"] == ref["base_sha"], f"SHA mismatch on {k}"
-            assert r["head_seed"] == ref["head_seed"] == head_seed_for(r["task"], r["init"])
-            table[k] = r
+    for sub in ("episodes", "episodes_baselines"):
+        sub_dir = ext_dir / sub
+        if not sub_dir.exists():
+            continue
+        for f in sorted(sub_dir.glob("*.jsonl")):
+            for line in f.read_text().splitlines():
+                if not line.strip():
+                    continue
+                r = json.loads(line)
+                if "base_protocol" in r:
+                    assert r["base_protocol"] == "ef07d06ca09d22c0"
+                k = (r["arm"], r["suite"], r["task"], r["init"])
+                if k in table:
+                    raise ValueError(f"Duplicate key {k}")
+                # Verify exact base_sha and head_seed parity with pre-registered euler episode
+                ref = table[("euler", r["suite"], r["task"], r["init"])]
+                assert r["base_sha"] == ref["base_sha"], f"SHA mismatch on {k}"
+                assert r["head_seed"] == ref["head_seed"] == head_seed_for(r["task"], r["init"])
+                table[k] = r
 
     suites = list(P["suites"])
     present_arms = [
@@ -176,6 +189,26 @@ def analyze_libero_1500(dec_dir: Path, ext_dir: Path) -> dict:
         ("t1_hybrid_guide", "t1_readout_guide"),
         ("t1_hybrid_guide", "eb2_guide"),
         ("t1_hybrid_guide", "t1_eb2_guide"),
+        ("lora_cfm_guide", "euler"),
+        ("ofp_lora", "euler"),
+        ("ofp_lora_guide", "euler"),
+        ("ofp_lora_guide", "ofp_lora"),
+        ("t1_hybrid_guide", "lora_cfm_guide"),
+        ("t1_hybrid_guide", "ofp_lora"),
+        ("t1_hybrid_guide", "ofp_lora_guide"),
+        ("c2x2_glb_mid_guide", "c2x2_glb_1st_guide"),
+        ("c2x2_t1_1st_guide", "c2x2_glb_1st_guide"),
+        ("c2x2_t1_mid_guide", "c2x2_glb_mid_guide"),
+        ("c2x2_t1_mid_guide", "c2x2_t1_1st_guide"),
+        ("c2x2_t1_hyb_guide", "c2x2_t1_1st_guide"),
+        ("c2x2_t1_hyb_guide", "c2x2_t1_mid_guide"),
+        ("c2x2_t1_hyb_guide", "c2x2_glb_1st_guide"),
+        ("c2x2_t1_hyb_guide", "c2x2_glb_mid_guide"),
+        ("c2x2_t1_hyb_guide", "seqguide"),
+        ("c2x2_t1_hyb_guide", "lora_cfm_guide"),
+        ("c2x2_t1_hyb_guide", "ofp_lora"),
+        ("c2x2_t1_hyb_guide", "ofp_lora_guide"),
+        ("c2x2_t1_hyb_guide", "euler"),
         ("euler_nfe2", "euler"),
         ("euler_nfe10", "euler"),
         ("t1_hybrid_guide", "euler_nfe10"),
@@ -338,6 +371,127 @@ def analyze_fastwam(ext_dir: Path, n_init: int = 10) -> dict:
     }
 
 
+def analyze_same_cluster_a40(dec_dir: Path, ext_dir: Path) -> dict:
+    """
+    100% Homogeneous Hardware-EGL (`gulf` NVIDIA A40) Paired Analysis across all 1,500 LIBERO states:
+    Replaces ONLY the two local Windows-WGL shards (`libero_{spatial,goal}_5of6.jsonl`) with their
+    hardware-EGL `gulf` A40 evaluations stored in `results/decisive_ext/same_cluster_decisive/episodes/`,
+    without modifying a single byte of `results/decisive/`!
+    """
+    sc_dir = ext_dir / "same_cluster_decisive" / "episodes"
+    if not sc_dir.exists():
+        return {}
+    sc_files = {f.name: f for f in sc_dir.glob("*.jsonl")}
+    if not {"libero_spatial_5of6.jsonl", "libero_goal_5of6.jsonl"}.issubset(sc_files.keys()):
+        return {"shards_present": sorted(sc_files.keys())}
+
+    table = {}
+    for f in sorted((dec_dir / "episodes").glob("*.jsonl")):
+        use_f = sc_files.get(f.name, f)
+        for line in use_f.read_text().splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            k = (r["arm"], r["suite"], r["task"], r["init"])
+            if k in table:
+                raise ValueError(f"Duplicate key in same_cluster decisive: {k}")
+            table[k] = r
+
+    for sub in ("episodes", "episodes_baselines"):
+        sub_dir = ext_dir / sub
+        if not sub_dir.exists():
+            continue
+        for f in sorted(sub_dir.glob("*.jsonl")):
+            for line in f.read_text().splitlines():
+                if not line.strip():
+                    continue
+                r = json.loads(line)
+                k = (r["arm"], r["suite"], r["task"], r["init"])
+                if k in table:
+                    raise ValueError(f"Duplicate key in same_cluster ext: {k}")
+                table[k] = r
+
+    suites = list(P["suites"])
+    present_arms = [
+        a
+        for a in ALL_LIBERO_ARMS
+        if all((a, s, t, i) in table for s in suites for t in range(10) for i in range(50))
+    ]
+    y = {
+        a: np.array(
+            [[[table[(a, s, t, i)]["success"] for i in range(50)] for t in range(10)] for s in suites],
+            dtype=float,
+        )
+        for a in present_arms
+    }
+    d2 = {
+        a: np.array(
+            [[[table[(a, s, t, i)]["d2"] for i in range(50)] for t in range(10)] for s in suites],
+            dtype=float,
+        )
+        for a in present_arms
+    }
+    ref_d2 = d2["euler"].mean(axis=(1, 2))
+    summary_arms = {
+        a: {
+            "pooled_sr_pct": round(100.0 * float(y[a].mean()), 2),
+            "per_suite_sr_pct": {s: round(100.0 * float(y[a][i].mean()), 2) for i, s in enumerate(suites)},
+            "d2_change_vs_euler_pct": {
+                s: round(100.0 * float(d2[a][i].mean() / ref_d2[i] - 1.0), 1) for i, s in enumerate(suites)
+            },
+        }
+        for a in present_arms
+    }
+    return {
+        "n_unique_states": 1500,
+        "hardware": "100% homogeneous gulf NVIDIA A40 (MUJOCO_GL=egl)",
+        "arms_complete": present_arms,
+        "total_paired_episodes": 1500 * len(present_arms),
+        "pooled_sr_pct": {a: round(100.0 * float(y[a].mean()), 2) for a in present_arms},
+        "arms": summary_arms,
+        "comparisons": {
+            f"{a}_vs_{b}": paired_binary_compare(y[a], y[b], suites=suites)
+            for a, b in [
+                ("seqguide", "euler"),
+                ("seqguide_anchor_only", "euler"),
+                ("act_ema", "euler"),
+                ("readout_guide", "euler"),
+                ("eb2_guide", "euler"),
+                ("eb2_guide", "readout_guide"),
+                ("t1_readout_guide", "euler"),
+                ("t1_eb2_guide", "euler"),
+                ("t1_hybrid_guide", "euler"),
+                ("t1_hybrid_guide", "seqguide"),
+                ("t1_hybrid_guide", "eb2_guide"),
+                ("t1_hybrid_guide", "t1_readout_guide"),
+                ("t1_hybrid_guide", "t1_eb2_guide"),
+                ("lora_cfm_guide", "euler"),
+                ("ofp_lora", "euler"),
+                ("ofp_lora_guide", "euler"),
+                ("ofp_lora_guide", "ofp_lora"),
+                ("t1_hybrid_guide", "lora_cfm_guide"),
+                ("t1_hybrid_guide", "ofp_lora"),
+                ("t1_hybrid_guide", "ofp_lora_guide"),
+                ("c2x2_glb_mid_guide", "c2x2_glb_1st_guide"),
+                ("c2x2_t1_1st_guide", "c2x2_glb_1st_guide"),
+                ("c2x2_t1_mid_guide", "c2x2_glb_mid_guide"),
+                ("c2x2_t1_mid_guide", "c2x2_t1_1st_guide"),
+                ("c2x2_t1_hyb_guide", "c2x2_t1_1st_guide"),
+                ("c2x2_t1_hyb_guide", "c2x2_t1_mid_guide"),
+                ("c2x2_t1_hyb_guide", "c2x2_glb_1st_guide"),
+                ("c2x2_t1_hyb_guide", "c2x2_glb_mid_guide"),
+                ("c2x2_t1_hyb_guide", "seqguide"),
+                ("c2x2_t1_hyb_guide", "lora_cfm_guide"),
+                ("c2x2_t1_hyb_guide", "ofp_lora"),
+                ("c2x2_t1_hyb_guide", "ofp_lora_guide"),
+                ("c2x2_t1_hyb_guide", "euler"),
+                ("euler_nfe10", "euler"),
+            ]
+            if a in y and b in y
+        },
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--decisive", default=str(REPO / "results" / "decisive"))
@@ -347,6 +501,7 @@ def main():
 
     report = {
         "libero_1500_smolvla": analyze_libero_1500(Path(a.decisive), Path(a.ext)),
+        "libero_1500_same_cluster_a40": analyze_same_cluster_a40(Path(a.decisive), Path(a.ext)),
         "aloha_14dof_smolvla": analyze_aloha(Path(a.ext)),
         "fastwam_6b_libero400": analyze_fastwam(Path(a.ext)),
     }

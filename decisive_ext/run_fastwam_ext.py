@@ -115,9 +115,13 @@ def train_wam_heads(out: str, steps: int = 300, batch_size: int = 4, grad_accum:
     in_dim = model.action_expert.head.base_head.in_features
     out_dim = model.action_expert.head.base_head.out_features
 
-    # Snapshot action_expert + proprio_encoder to assert 0 backbone drift!
-    snap_ae = {k: v.detach().cpu().clone() for k, v in model.action_expert.state_dict().items()}
-    snap_pe = {k: v.detach().cpu().clone() for k, v in model.proprio_encoder.state_dict().items()}
+    # Snapshot ALL 100% of 6B FastWAM parameters (Wan2.2-TI2V-5B video DiT + 1B ActionDiT + proprio_encoder) to assert 0 backbone drift!
+    snap_full = {
+        k: v.detach().cpu().clone()
+        for k, v in model.state_dict().items()
+        if not k.startswith("action_expert.head.")
+    }
+    snap_base_head = {k: v.detach().cpu().clone() for k, v in model.action_expert.head.base_head.state_dict().items()}
 
     ds = LiberoFastWAMDataset(processor, action_horizon=HORIZON)
     t_c0 = time.time()
@@ -226,10 +230,12 @@ def train_wam_heads(out: str, steps: int = 300, batch_size: int = 4, grad_accum:
             if step == 1 or step % 50 == 0 or step == steps:
                 print(f"[FastWAM seed{seed}] {step}/{steps} {time.time() - t0:.0f}s {row}", flush=True)
 
-        drift_ae = sum(1 for k, v in model.action_expert.state_dict().items() if not torch.equal(v.detach().cpu(), snap_ae[k]))
-        drift_pe = sum(1 for k, v in model.proprio_encoder.state_dict().items() if not torch.equal(v.detach().cpu(), snap_pe[k]))
-        if drift_ae != 0 or drift_pe != 0:
-            raise RuntimeError(f"FATAL FastWAM backbone drift: ae={drift_ae}, pe={drift_pe}")
+        cur_sd = model.state_dict()
+        drift_full = sum(1 for k, v in snap_full.items() if not torch.equal(cur_sd[k].detach().cpu(), v))
+        cur_bh = model.action_expert.head.base_head.state_dict()
+        drift_bh = sum(1 for k, v in snap_base_head.items() if not torch.equal(cur_bh[k].detach().cpu(), v))
+        if drift_full != 0 or drift_bh != 0:
+            raise RuntimeError(f"FATAL FastWAM 6B backbone drift: full={drift_full}, base_head={drift_bh}")
 
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
