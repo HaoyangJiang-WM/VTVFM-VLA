@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy.stats import binomtest, wilcoxon
+from scipy.stats import binomtest, ttest_1samp, wilcoxon
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
@@ -29,10 +29,14 @@ ALL_LIBERO_ARMS = [
     "euler",
     "act_ema",
     "seqguide",
+    "seqguide_smooth_only",
+    "seqguide_anchor_only",
+    "seqguide_no_exempt",
     "readout",
     "readout_guide",
     "eb2",
     "eb2_guide",
+    "t1_eb2_guide",
     "t1_readout",
     "t1_readout_guide",
     "t1_hybrid",
@@ -68,6 +72,17 @@ def paired_binary_compare(y_a: np.ndarray, y_b: np.ndarray, suites: list[str] | 
     }
     if suites is not None and d.ndim == 3:
         out["per_suite_pp"] = {s: round(100.0 * float(d[i].mean()), 3) for i, s in enumerate(suites)}
+        # Task-cluster paired t-test & Wilcoxon across all tasks (30 on LIBERO, 40 on FastWAM)
+        task_diffs = 100.0 * d.mean(axis=2).reshape(-1)
+        out["n_tasks"] = int(task_diffs.size)
+        out["p_task_cluster_ttest"] = float(ttest_1samp(task_diffs, 0.0).pvalue)
+        out["p_task_cluster_wilcoxon"] = float(wilcoxon(task_diffs).pvalue) if np.any(task_diffs != 0) else 1.0
+        # Per-head-seed breakdown (rotating (task + init) % 3)
+        n_tasks_per_s, n_inits = d.shape[1], d.shape[2]
+        seed_grid = np.array([[(t + i) % 3 for i in range(n_inits)] for t in range(n_tasks_per_s)])
+        out["per_head_seed_pp"] = {
+            f"seed{s}": round(100.0 * float(d[:, seed_grid == s].mean()), 2) for s in range(3)
+        }
     return out
 
 
@@ -80,7 +95,10 @@ def analyze_libero_1500(dec_dir: Path, ext_dir: Path) -> dict:
                 continue
             r = json.loads(line)
             assert r["protocol"] == "ef07d06ca09d22c0"
-            table[(r["arm"], r["suite"], r["task"], r["init"])] = r
+            k = (r["arm"], r["suite"], r["task"], r["init"])
+            if k in table:
+                raise ValueError(f"Duplicate key in decisive/: {k}")
+            table[k] = r
 
     for f in sorted((ext_dir / "episodes").glob("*.jsonl")):
         for line in f.read_text().splitlines():
@@ -135,18 +153,29 @@ def analyze_libero_1500(dec_dir: Path, ext_dir: Path) -> dict:
     comparisons = {}
     pairs = [
         ("seqguide", "euler"),
+        ("seqguide_smooth_only", "euler"),
+        ("seqguide_anchor_only", "euler"),
+        ("seqguide_no_exempt", "euler"),
+        ("seqguide", "seqguide_smooth_only"),
+        ("seqguide", "seqguide_anchor_only"),
+        ("seqguide", "seqguide_no_exempt"),
         ("act_ema", "euler"),
         ("seqguide", "act_ema"),
         ("eb2_guide", "readout_guide"),
         ("eb2_guide", "seqguide"),
+        ("t1_eb2_guide", "euler"),
+        ("t1_eb2_guide", "seqguide"),
+        ("t1_eb2_guide", "eb2_guide"),
         ("t1_readout_guide", "euler"),
         ("t1_readout_guide", "seqguide"),
         ("t1_readout_guide", "readout_guide"),
         ("t1_readout_guide", "eb2_guide"),
+        ("t1_readout_guide", "t1_eb2_guide"),
         ("t1_hybrid_guide", "euler"),
         ("t1_hybrid_guide", "seqguide"),
         ("t1_hybrid_guide", "t1_readout_guide"),
         ("t1_hybrid_guide", "eb2_guide"),
+        ("t1_hybrid_guide", "t1_eb2_guide"),
         ("euler_nfe2", "euler"),
         ("euler_nfe10", "euler"),
         ("t1_hybrid_guide", "euler_nfe10"),
@@ -172,7 +201,12 @@ def analyze_aloha(ext_dir: Path) -> dict:
     rows = [json.loads(x) for f in sorted(aloha_dir.glob("*.jsonl")) for x in f.read_text().splitlines() if x.strip()]
     suites = ["aloha_transfer_cube", "aloha_insertion"]
     arms = ["euler", "act_ema", "seqguide", "t1_readout_guide", "t1_hybrid_guide", "eb2_guide", "euler_nfe2", "euler_nfe10"]
-    table = {(r["arm"], r["suite"], r["ep"]): r for r in rows}
+    table = {}
+    for r in rows:
+        k = (r["arm"], r["suite"], r["ep"])
+        if k in table:
+            raise ValueError(f"Duplicate ALOHA episode key: {k}")
+        table[k] = r
 
     out = {"suites": {}, "pooled": {}}
     present_suites = []
@@ -235,7 +269,12 @@ def analyze_fastwam(ext_dir: Path, n_init: int = 10) -> dict:
     rows = [json.loads(x) for f in sorted(wam_dir.glob("*.jsonl")) for x in f.read_text().splitlines() if x.strip()]
     suites = ["libero_spatial", "libero_goal", "libero_object", "libero_10"]
     arms = ["euler", "act_ema", "seqguide", "t1_readout_guide", "t1_hybrid_guide", "eb2_guide", "euler_nfe2"]
-    table = {(r["arm"], r["suite"], r["task"], r["init"]): r for r in rows}
+    table = {}
+    for r in rows:
+        k = (r["arm"], r["suite"], r["task"], r["init"])
+        if k in table:
+            raise ValueError(f"Duplicate FastWAM episode key: {k}")
+        table[k] = r
 
     present_arms = [
         a for a in arms if all((a, s, t, i) in table for s in suites for t in range(10) for i in range(n_init))

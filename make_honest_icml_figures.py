@@ -64,69 +64,72 @@ def fmt_p(p: float) -> str:
 
 
 # ==============================================================================
-# FIGURE 1: Unified 19,500-Episode Paired Dissection on 1,500 Official LIBERO States
+# FIGURE 1: Unified 25,500-Episode Paired Dissection on 1,500 Official LIBERO States
 # ==============================================================================
 lib = uni["libero_1500_smolvla"]
-fig, axes = plt.subplots(1, 3, figsize=(11.0, 3.1), gridspec_kw={"width_ratios": [1.45, 1.05, 1.25]})
+fig, axes = plt.subplots(1, 3, figsize=(11.0, 3.15), gridspec_kw={"width_ratios": [1.48, 1.05, 1.25]})
 
-arms_f1 = ["euler", "euler_nfe10", "act_ema", "seqguide", "eb2_guide", "t1_readout_guide", "t1_hybrid_guide"]
-lbls_f1 = ["Euler (N=1)", "Euler (N=10)", "ACT-EMA", "SeqGuide", "Midpoint+G", "t1-1stOrder+G", "t1-Hybrid+G"]
-cols_f1 = ["#8c969e", "#bdbdbd", "#74a9cf", "#2b8cbe", "#d95f0e", "#045a8d", "#023858"]
+arms_f1 = ["euler", "euler_nfe10", "act_ema", "seqguide", "eb2_guide", "t1_eb2_guide", "t1_readout_guide", "t1_hybrid_guide"]
+lbls_f1 = ["Euler (N=1)", "Euler (N=10)", "ACT-EMA", "SeqGuide", "Glb-Mid+G", "t1-Mid+G", "t1-1stOrd+G", "t1-Hybrid+G"]
+cols_f1 = ["#8c969e", "#bdbdbd", "#74a9cf", "#2b8cbe", "#fd8d3c", "#d95f0e", "#045a8d", "#023858"]
 
 ax = axes[0]
 suites3 = ["libero_spatial", "libero_goal", "libero_object"]
 groups = suites3 + ["pooled"]
 g_labels = ["Spatial\n(500)", "Goal\n(500)", "Object\n(500)", "Pooled\n(1,500)"]
 x = np.arange(len(groups))
-w = 0.115
+w = 0.102
 for i, (arm, lbl, col) in enumerate(zip(arms_f1, lbls_f1, cols_f1)):
     vals = [lib["arms"][arm]["per_suite_sr_pct"][s] for s in suites3] + [lib["arms"][arm]["pooled_sr_pct"]]
-    ax.bar(x + (i - 3.0) * w, vals, width=w, color=col, edgecolor="white", linewidth=0.45, label=lbl)
+    ax.bar(x + (i - 3.5) * w, vals, width=w, color=col, edgecolor="white", linewidth=0.4, label=lbl)
 ax.set_xticks(x)
 ax.set_xticklabels(g_labels)
-ax.set_ylim(60, 95.5)
+ax.set_ylim(60, 96.5)
 ax.set_ylabel("Closed-Loop Success Rate (%)")
-ax.set_title("(a) 1,500-State Paired LIBERO (Frozen 450M VLA)")
+ax.set_title("(a) 1,500-State Paired LIBERO (25,500 Rollouts)")
 ax.grid(axis="y", linestyle="--", alpha=0.35)
-ax.legend(ncol=3, loc="upper left", fontsize=6.4, frameon=True, framealpha=0.92)
+ax.legend(ncol=4, loc="upper left", fontsize=5.9, frameon=True, framealpha=0.92, columnspacing=0.7)
 
-# Panel (b): Kinematic Jerk vs Success Pareto on the Same 1,500 States (All 13 Arms!)
+# Panel (b): Kinematic Jerk vs Success Pareto on the Same 1,500 States (17 Paired Arms!)
 ax = axes[1]
-pareto13 = [
+pareto17 = [
     ("euler", "Euler (N=1)", "#8c969e", "o"),
     ("euler_nfe2", "Euler (N=2)", "#969696", "^"),
     ("euler_nfe10", "Euler (N=10)", "#bdbdbd", "v"),
     ("act_ema", "ACT-EMA", "#74a9cf", "P"),
+    ("seqguide_anchor_only", "Anchor-Only", "#67a9cf", "<"),
     ("seqguide", "SeqGuide", "#2b8cbe", "s"),
-    ("readout_guide", "Global-1st+G", "#3690c0", "p"),
-    ("eb2", "Midpoint (raw)", "#fdbb84", "X"),
-    ("eb2_guide", "Midpoint+G", "#d95f0e", "D"),
-    ("t1_readout_guide", "t1-1stOrder+G", "#045a8d", "h"),
+    ("readout_guide", "Glb-1st+G", "#3690c0", "p"),
+    ("eb2", "Glb-Mid (raw)", "#fdbb84", "X"),
+    ("eb2_guide", "Glb-Mid+G", "#fd8d3c", "D"),
+    ("t1_eb2_guide", "t1-Mid+G", "#d95f0e", "d"),
+    ("t1_readout_guide", "t1-1stOrd+G", "#045a8d", "h"),
     ("t1_hybrid_guide", "t1-Hybrid+G", "#023858", "*"),
 ]
-for arm, lbl, col, mk in pareto13:
+for arm, lbl, col, mk in pareto17:
     sr = lib["arms"][arm]["pooled_sr_pct"]
     d2_chg = np.mean([lib["arms"][arm]["d2_change_vs_euler_pct"][s] for s in suites3])
-    ms = 9.2 if mk == "*" else 6.2
+    ms = 9.2 if mk == "*" else 6.0
     ax.scatter(d2_chg, sr, color=col, marker=mk, s=ms**2, zorder=4, label=lbl, edgecolors="black", linewidths=0.4)
 ax.axvline(0, color="black", linestyle=":", linewidth=0.7)
 ax.set_xlabel(r"Mean Arm Jerk $\Delta\mathcal{D}_2$ vs. Euler (%)")
 ax.set_ylabel("Pooled Success Rate (%, N=1,500)")
-ax.set_title("(b) Accuracy–Smoothness Frontier (19,500 Eps)")
+ax.set_title("(b) Accuracy–Smoothness Frontier (17 Arms)")
 ax.grid(True, linestyle="--", alpha=0.35)
-ax.legend(loc="lower left", fontsize=6.3, ncol=2, frameon=True, framealpha=0.9)
+ax.legend(loc="lower left", fontsize=5.8, ncol=2, frameon=True, framealpha=0.9, columnspacing=0.6)
 
 # Panel (c): Paired Differences & McNemar p-values on N=1,500 Official States
 ax = axes[2]
 c15 = lib["comparisons"]
 rows15 = [
     ("t1-Hybrid+G vs. Euler", c15["t1_hybrid_guide_vs_euler"]),
-    ("t1-1stOrder+G vs. Euler", c15["t1_readout_guide_vs_euler"]),
+    ("t1-1stOrd+G vs. Euler", c15["t1_readout_guide_vs_euler"]),
+    ("Anchor-Only vs. Euler", c15["seqguide_anchor_only_vs_euler"]),
     ("SeqGuide vs. Euler", c15["seqguide_vs_euler"]),
     ("t1-Hybrid+G vs. SeqGuide", c15["t1_hybrid_guide_vs_seqguide"]),
-    ("t1-Hybrid+G vs. Midpoint+G", c15["t1_hybrid_guide_vs_eb2_guide"]),
-    ("t1-Hybrid+G vs. t1-1stOrder+G", c15["t1_hybrid_guide_vs_t1_readout_guide"]),
-    ("Midpoint+G vs. Global-1st+G", c15["eb2_guide_vs_readout_guide"]),
+    ("t1-Hybrid+G vs. Glb-Mid+G", c15["t1_hybrid_guide_vs_eb2_guide"]),
+    ("t1-Hybrid+G vs. t1-Mid+G", c15["t1_hybrid_guide_vs_t1_eb2_guide"]),
+    ("Glb-Mid+G vs. Glb-1st+G", c15["eb2_guide_vs_readout_guide"]),
 ]
 yp = np.arange(len(rows15))[::-1]
 for y_i, (name, st) in zip(yp, rows15):

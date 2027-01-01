@@ -52,9 +52,13 @@ EXT_ARMS = {
     "euler_nfe2": {"nfe": 2, "head": None, "guide": False, "act_ema": False},
     "euler_nfe10": {"nfe": 10, "head": None, "guide": False, "act_ema": False},
     "t1_readout": {"nfe": 1, "head": "t1_readout", "guide": False, "act_ema": False},
-    "t1_readout_guide": {"nfe": 1, "head": "t1_readout", "guide": True, "act_ema": False},
+    "t1_readout_guide": {"nfe": 1, "head": "t1_readout", "guide": "full", "act_ema": False},
     "t1_hybrid": {"nfe": 1, "head": "t1_hybrid", "guide": False, "act_ema": False},
-    "t1_hybrid_guide": {"nfe": 1, "head": "t1_hybrid", "guide": True, "act_ema": False},
+    "t1_hybrid_guide": {"nfe": 1, "head": "t1_hybrid", "guide": "full", "act_ema": False},
+    "t1_eb2_guide": {"nfe": 1, "head": "t1_eb2", "guide": "full", "act_ema": False, "rho": 0.15},
+    "seqguide_smooth_only": {"nfe": 1, "head": None, "guide": "smooth_only", "act_ema": False},
+    "seqguide_anchor_only": {"nfe": 1, "head": None, "guide": "anchor_only", "act_ema": False},
+    "seqguide_no_exempt": {"nfe": 1, "head": None, "guide": "no_exempt", "act_ema": False},
 }
 
 
@@ -69,7 +73,11 @@ def train_ext(suite, seed, out, device, steps):
     path, cfg = ext_head_path(out, suite, seed), P["train"]
     if path.exists():
         saved = torch.load(path, map_location="cpu", weights_only=True)
-        if saved.get("base_protocol") == protocol_hash() and saved.get("steps") == steps:
+        if (
+            saved.get("base_protocol") == protocol_hash()
+            and saved.get("steps") == steps
+            and "t1_eb2" in saved.get("heads", {})
+        ):
             print(f"skip existing {path}", flush=True)
             return
 
@@ -95,9 +103,17 @@ def train_ext(suite, seed, out, device, steps):
     attach_eb2_to_smolvla(m)
     m.eb2_accel_head.requires_grad_(False)
 
+    # Load existing t1_readout & t1_hybrid untouched if already trained, and train only missing head(s)
+    existing_heads = {}
+    if path.exists():
+        prev_saved = torch.load(path, map_location="cpu", weights_only=True)
+        if prev_saved.get("base_protocol") == protocol_hash() and prev_saved.get("steps") == steps:
+            existing_heads = prev_saved.get("heads", {})
+
+    train_keys = [k for k in ("t1_readout", "t1_hybrid", "t1_eb2") if k not in existing_heads]
     heads = {
         k: ZeroInitEulerianHead(m.action_out_proj.in_features, m.action_out_proj.out_features).to(device)
-        for k in ("t1_readout", "t1_hybrid")
+        for k in train_keys
     }
     opts = {k: torch.optim.AdamW(h.parameters(), lr=cfg["lr"], weight_decay=1e-3) for k, h in heads.items()}
     scheds = {
@@ -140,10 +156,12 @@ def train_ext(suite, seed, out, device, steps):
             c = cfg["target_clip"]
 
             cfm_res = (noise - x0) - u
-            mid_res = 0.5 * (u_mid - u).clamp(-c, c)  # u_2step - u = 0.5 * (u_mid - u)
+            mid_diff = (u_mid - u).clamp(-c, c)
+            mid_res = 0.5 * mid_diff  # u_2step - u = 0.5 * (u_mid - u)
             target = {
                 "t1_readout": cfm_res,
                 "t1_hybrid": 0.5 * cfm_res + 0.5 * mid_res,
+                "t1_eb2": mid_diff,
             }
             pad = b.get("action_is_pad")
             valid = torch.ones(x0.shape[:2], device=device) if pad is None else (~pad).float()
@@ -155,8 +173,9 @@ def train_ext(suite, seed, out, device, steps):
 
         row = {"step": step}
         for k, head in heads.items():
-            # Unclipped linear correction delta_u = head(h), so u_eff = u + head(h)
-            pred_delta = head(h)
+            # For t1_readout and t1_hybrid: unclipped linear correction delta_u = head(h), so u_eff = u + head(h)
+            # For t1_eb2: 50% t=1 focused pure midpoint curvature -0.5 * dt * a_phi(h) ~ (u_mid - u)
+            pred_delta = (-0.5 * dv * head(h)) if k == "t1_eb2" else head(h)
             loss = (((pred_delta - target[k]) ** 2) * weight).sum() / denom
             opts[k].zero_grad(set_to_none=True)
             loss.backward()
@@ -178,9 +197,12 @@ def train_ext(suite, seed, out, device, steps):
 
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
+    merged_heads = dict(existing_heads)
+    for k, h in heads.items():
+        merged_heads[k] = h.state_dict()
     torch.save(
         {
-            "heads": {k: h.state_dict() for k, h in heads.items()},
+            "heads": merged_heads,
             "base_sha": sha,
             "base_protocol": protocol_hash(),
             "suite": suite,
@@ -195,8 +217,9 @@ def train_ext(suite, seed, out, device, steps):
 
 
 @torch.no_grad()
-def act_ext(policy, batch, arm, head_states, guide, tail, noise):
+def act_ext(policy, batch, arm, head_states, guides, tail, noise):
     spec, m = EXT_ARMS[arm], policy.model
+    g_obj = guides[spec["guide"]] if spec["guide"] else None
     images, img_masks = policy.prepare_images(batch)
     lang_tok = batch["observation.language.tokens"]
     lang_mask = batch["observation.language.attention_mask"]
@@ -212,22 +235,18 @@ def act_ext(policy, batch, arm, head_states, guide, tail, noise):
             lang_mask,
             state,
             num_steps=spec["nfe"],
-            guide=guide if spec["guide"] else None,
-            prev_tail=tail if spec["guide"] else None,
+            guide=g_obj,
+            prev_tail=tail if g_obj is not None else None,
             noise=noise,
             rho=0.0,
         )
         return out.unsqueeze(0) if out.ndim == 2 else out
 
-    # Unclipped linear residual head on arm dims 0..5 (gripper dim 6 untouched):
-    # u_eff = u + delta_head(h). Because sample_actions_eb2 computes u_eff = u - scale * (0.5 * dt * a),
-    # setting eb2_accel_head = -2.0 * delta_head with rho = 1e6 (unclipped!) and guide_dummy / fo=[6]
-    # executes the exact same forward path! Even cleaner: load -2.0 * weights and pass rho=1e6,
-    # zeroing dim 6 of eb2_accel_head so dim 6 is strictly untouched whether guide is on or off!
     sd = head_states[spec["head"]]
     scaled_sd = {}
+    is_eb2 = spec["head"] == "t1_eb2"
     for k, v in sd.items():
-        sv = -2.0 * v.clone()
+        sv = v.clone() if is_eb2 else (-2.0 * v.clone())
         sv[6] = 0.0  # Gripper dim 6 strictly untouched!
         scaled_sd[k] = sv
     m.eb2_accel_head.load_state_dict(scaled_sd)
@@ -239,10 +258,10 @@ def act_ext(policy, batch, arm, head_states, guide, tail, noise):
         lang_mask,
         state,
         num_steps=1,
-        guide=guide if spec["guide"] else None,
-        prev_tail=tail if spec["guide"] else None,
+        guide=g_obj,
+        prev_tail=tail if g_obj is not None else None,
         noise=noise,
-        rho=1e6,  # Unclipped linear output calibration!
+        rho=spec.get("rho", 1e6),
     )
     return out.unsqueeze(0) if out.ndim == 2 else out
 
@@ -352,7 +371,12 @@ def evaluate_ext(suite, out, device, shard, n_shards, tasks, n_init, arms_filter
             ("as", "action", "std"),
         ]
     }
-    guide = ChunkProximalGuide(**P["guide"])
+    guides = {
+        "full": ChunkProximalGuide(**P["guide"]),
+        "smooth_only": ChunkProximalGuide(**{**P["guide"], "anchor_beta": 0.0}),
+        "anchor_only": ChunkProximalGuide(**{**P["guide"], "smooth_alpha": 0.0}),
+        "no_exempt": ChunkProximalGuide(**{**P["guide"], "first_order_dims": ()}),
+    }
     tokenizer = policy.model.vlm_with_expert.processor.tokenizer
     ts, max_steps = benchmark.get_benchmark_dict()[suite](), P["suites"][suite]["max_steps"]
 
@@ -398,7 +422,7 @@ def evaluate_ext(suite, out, device, shard, n_shards, tasks, n_init, arms_filter
                     stats,
                     arm,
                     heads[seed],
-                    guide,
+                    guides,
                     (suite, task_id, init),
                     max_steps,
                     device,
