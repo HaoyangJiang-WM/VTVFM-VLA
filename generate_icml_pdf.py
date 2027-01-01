@@ -36,7 +36,7 @@ CN_REPORT_HTML = """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>单步流匹配动作策略真正起作用的是什么？54,900 回合同构 A40 跨 VLA 与 6B 视频 WAM 冻结主干完整剖析报告</title>
+<title>单步流匹配动作策略真正起作用的是什么？53,900 回合（主表 41,900 同构 A40）跨 VLA 与 6B 视频 WAM 冻结主干完整剖析报告</title>
 <style>
   @page { size: A4; margin: 12.0mm 12.0mm 12.0mm 12.0mm; }
   body {
@@ -92,18 +92,18 @@ CN_REPORT_HTML = """<!DOCTYPE html>
 </head>
 <body>
 
-<h1>单步流匹配动作策略真正起作用的是什么？<br>54,900 回合同构 A40 跨 450M VLA 与 6B 视频 WAM 冻结主干完整剖析报告</h1>
+<h1>单步流匹配动作策略真正起作用的是什么？<br>53,900 回合（主表 41,900 同构 A40）跨 450M VLA 与 6B 视频 WAM 冻结主干完整剖析报告</h1>
 <div class="subtitle">
-  100% 单一集群同构 Linux <code>MUJOCO_GL=egl</code> NVIDIA A40 评测 · 100% 逐张量零主干漂移（<code>torch.equal</code> 含 6B 视频 DiT 全检） · 代码锁定协议 <code>ef07d06ca09d22c0</code> · 对标 543K Rank-8 LoRA 与单步自蒸馏 OFP-LoRA
+  主表 41,900 回合 100% 单一集群同构 Linux <code>MUJOCO_GL=egl</code> NVIDIA A40 + 附表 12,000 回合单机 4090 非线性消融 · 100% 零主干漂移（<code>torch.equal</code> 含 6B 视频 DiT 全检） · 锁定协议 <code>ef07d06ca09d22c0</code>
 </div>
 
 <div class="box">
-  <b>核心科学结论（54,900 个严格零漂移、100% 同构硬件配对闭环回合实测裁决）：</b>
+  <b>核心科学结论（53,900 个严格零漂移、表内 100% 同构硬件配对闭环操作回合实测裁决）：</b>
   <ol>
     <li><b>免训练近端序列引导（<code>SeqGuide</code>）稳健削减 47%–65% 物理抖动并消除 <code>ACT-EMA</code> 滞后崩溃：</b><code>SeqGuide</code>（<code>&lt;0.05 ms</code> 五对角投影，锥形 4 步边界锚定，豁免离散夹爪）在所有机器人构型上降低 47%–65% 关节抖动，在抖动敏感的 50Hz 14-DoF 双臂 ALOHA <code>TransferCube</code> 上将单步成功率提升 2.6 倍（10.0% &rarr; <b>26.0%</b>，<i>p</i> = 0.0004），为无引导单步自蒸馏 <code>OFP-LoRA</code> 带来 +1.87 pp 增益（<i>p</i> = 0.036）与 &minus;60% 降抖动，并完全避免了事后指数平均 <code>ACT-EMA</code> 在 6B FastWAM 10 步重规划下的严重观测滞后崩溃（80.00% &rarr; <b>53.50%</b>，<b>&minus;26.50 pp</b>，<i>p</i> = 9.5&times;10<sup>&minus;26</sup>）。（诚实披露：<code>SeqGuide</code> 单独在 LIBERO 上的准确率提升较温和，+2.60 pp，McNemar <i>p</i> = 0.0097，30 任务簇 <i>p</i> = 0.065；在 FastWAM 上单独为 &minus;0.75 pp，<i>p</i> = 0.72）。</li>
     <li><b>查询时刻 <i>t</i>=1 聚焦决定准确率跃升，而纯中点目标以牺牲平滑度（及 6B WAM 准确率）为代价：</b>在全局 <i>t</i> 训练下，无论在锁定协议（83.87% vs. 83.80%，<i>p</i> = 1.000；原始存档 83.67% vs. 83.67%）还是全量 4,800 帧无混杂 <code>Clean 2&times;2</code> 对照（83.47% vs. 84.00%，<i>p</i> = 0.66）中，中点曲率头均不优于一阶读出头。聚焦 50% <i>t</i>=1 训练后，纯中点 <code>t1-Midpoint+G</code> 在 VLA 上确实也能显著提升总体成功率（LIBERO <b>85.73%</b>，与 <code>t1-Hybrid+G</code> 85.87% 统计持平 <i>p</i> = 0.95；ALOHA <code>TransferCube</code> 36.0% vs. 30.0%），但存在两大明确缺陷：(i) <b>在 LIBERO 上彻底丧失了 <code>SeqGuide</code> 的降抖动效果</b>（平均抖动 +6.4% vs. Euler），且在 LIBERO-Goal Task 0 上单任务跌落 &minus;30 pp；(ii) <b>在冻结 6B FastWAM 上显著劣于数据锚定 <i>t</i>=1 校准</b>（78.50% vs. 纯一阶 85.25%，&minus;6.75 pp，<i>p</i> = 0.0016；vs. 混合 85.75%，&minus;7.25 pp，<i>p</i> = 5.7&times;10<sup>&minus;5</sup>，40 任务簇 <i>p</i> = 0.0008）。</li>
     <li><b>338K 参数非线性 <code>GENIE-MLP</code> 过拟合（12,000 回合，<i>N</i>=600）：</b>成功率跌至 79.39%，显著劣于 5K 线性混合校准（84.00%，&minus;4.61 pp，<i>p</i> = 0.0009）。</li>
-    <li><b>仅 5,047 参数（&lt;0.002%）的 <i>t</i>=1 混合线性读出校准 + <code>SeqGuide</code> 兼顾高成功率与 60%–76% 降抖动，打平 108 倍参数量的 543K 多层 LoRA 与单步自蒸馏：</b>在同构 A40 LIBERO（1,500 状态，37,500 回合）上，640 帧 <code>t1-Hybrid+G</code> 达 <b>85.87%</b>（+5.00 pp vs. Euler，30 任务簇 <i>p</i> = 0.0025），全帧无混杂 <code>Clean-t1-Hybrid+G</code> 达 <b>86.93%</b>（+6.07 pp vs. Euler，<i>p</i> = 2.4&times;10<sup>&minus;9</sup>，30 任务簇 <i>p</i> = 0.0013），<b>精确打平 108 倍参数量的 16 层 <code>LoRA-CFM+G</code>（87.00%，93 胜 94 负，<i>p</i> = 1.000）与 <code>OFP-LoRA+G</code>（86.53%，<i>p</i> = 0.73）</b>；在 14-DoF ALOHA <code>TransferCube</code> 达 <b>30.0%</b>（<i>p</i> = 8.8&times;10<sup>&minus;5</sup>，降抖动 74.5%）；在冻结 6B FastWAM 达 <b>85.75%</b>（+5.75 pp vs. Euler，<i>p</i> = 0.0014，40 任务簇 <i>p</i> = 0.0048，降抖动 75.7%）。</li>
+    <li><b>仅 5,047 参数（&lt;0.002%）的 <i>t</i>=1 混合线性读出校准 + <code>SeqGuide</code> 兼顾高成功率与 60%–76% 降抖动，同帧池与全帧池均统计无异于 108 倍参数量的 543K 多层 LoRA 与单步自蒸馏：</b>纯一阶 <i>t</i>=1 CFM 校准已贡献大部分准确率增益（84.47%–85.40% LIBERO，85.25% FastWAM），融合 50% 两步中点（<code>t1-Hybrid+G</code>）在全部基准提供一致非负边缘优势（跨全部 2,100 状态合并 +1.38 至 +1.48 pp）。在同构 A40 LIBERO（1,500 状态，37,500 回合）上，<b>严格同一 640 帧池下</b> 5K <code>t1-Hybrid+G</code>（<b>85.87%</b>，+5.00 pp vs. Euler，30 任务簇 <i>p</i> = 0.0025，Holm 校正 <i>p</i><sub>Holm</sub> = 0.0051）<b>与 108 倍参数量的 640 帧 16 层 <code>LoRA-CFM+G</code>（87.00%，&minus;1.13 pp，<i>p</i> = 0.26）及 <code>OFP-LoRA+G</code>（86.53%，&minus;0.67 pp，<i>p</i> = 0.52）统计无显著差异</b>；全量 4,800 帧无混杂 <code>Clean-t1-Hybrid+G</code> 达 <b>86.93%</b>（+6.07 pp vs. Euler，<i>p</i> = 2.4&times;10<sup>&minus;9</sup>，30 任务簇 <i>p</i> = 0.0013，vs. <code>LoRA-CFM+G</code> 93 胜 94 负 <i>p</i> = 1.000）；在 14-DoF ALOHA <code>TransferCube</code> 达 <b>30.0%</b>（<i>p</i> = 8.8&times;10<sup>&minus;5</sup>，降抖动 74.5%）；在冻结 6B FastWAM 达 <b>85.75%</b>（+5.75 pp vs. Euler，<i>p</i> = 0.0014，40 任务簇 <i>p</i> = 0.0048，降抖动 75.7%；全部主检验 Holm–Bonferroni <i>p</i><sub>Holm</sub> &le; 0.0053）。</li>
   </ol>
 </div>
 
@@ -215,7 +215,7 @@ CN_REPORT_HTML = """<!DOCTYPE html>
 <h2>5. 诊断适用边界与反例完整披露</h2>
 <div class="fig">
   <img src="data:image/png;base64,__FIG4_B64__" alt="Figure 4">
-  <div class="cap"><b>图 4：理论诊断边界与反例披露。</b> (a) 神经序列 ODE 上线性摊销头在 <code>NFE=1</code> 降低截断误差 39.5%，但渐近收敛斜率为 0.632（低于多步 AB2 的 1.027）；(b) <code>HalfCheetah-v5</code> 三种子评测中，<code>Midpoint+G</code> 在 <code>NFE=1</code> 提升 +45.3%（144.5 &rarr; 210.0，单独 <code>SeqGuide</code> 为 140.4），但在 <code>NFE=2, 10</code> 上过度阻尼冲击步态（306.5 vs. Euler 420.5）。</div>
+  <div class="cap"><b>图 4：理论诊断边界与反例披露。</b> (a) 神经序列 ODE 上线性摊销头在 <code>NFE=1</code> 降低截断误差 39.5%，但渐近收敛斜率为 0.632（低于多步 AB2 的 1.027）；(b) <code>HalfCheetah-v5</code> 三种子评测中，<code>Midpoint+G</code> 在 <code>NFE=1</code> 提升 +45.3%（144.5 &rarr; 210.0，单独 <code>SeqGuide</code> 为 140.2），但在 <code>NFE=2, 10</code> 上过度阻尼冲击步态（306.5 vs. Euler 420.5）。</div>
 </div>
 
 <div class="warn">

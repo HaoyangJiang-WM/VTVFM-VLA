@@ -145,11 +145,11 @@ rows15 = [
     ("Clean-t1-Hyb+G vs. Euler", c15["c2x2_t1_hyb_guide_vs_euler"]),
     ("LoRA-CFM+G (543K) vs. Euler", c15["lora_cfm_guide_vs_euler"]),
     ("OFP-LoRA+G (543K) vs. Euler", c15["ofp_lora_guide_vs_euler"]),
-    ("t1-Hybrid+G (5K) vs. Euler", c15["t1_hybrid_guide_vs_euler"]),
+    ("t1-Hyb+G (640) vs. Euler", c15["t1_hybrid_guide_vs_euler"]),
     ("Clean-t1-Hyb+G vs. Glb-Mid+G", c15["c2x2_t1_hyb_guide_vs_c2x2_glb_mid_guide"]),
-    ("Clean-t1-Hyb+G vs. OFP (raw)", c15["c2x2_t1_hyb_guide_vs_ofp_lora"]),
-    ("Clean-t1-Hyb+G vs. LoRA+G", c15["c2x2_t1_hyb_guide_vs_lora_cfm_guide"]),
-    ("t1-Hybrid+G vs. t1-Mid+G", c15["t1_hybrid_guide_vs_t1_eb2_guide"]),
+    ("t1-Hyb+G (640) vs. LoRA+G (640)", c15["t1_hybrid_guide_vs_lora_cfm_guide"]),
+    ("Clean-t1-Hyb (4.8K) vs. LoRA+G", c15["c2x2_t1_hyb_guide_vs_lora_cfm_guide"]),
+    ("t1-Hyb+G vs. t1-Mid+G", c15["t1_hybrid_guide_vs_t1_eb2_guide"]),
     ("Glb-Mid+G vs. Glb-1st+G", c15["eb2_guide_vs_readout_guide"]),
 ]
 yp = np.arange(len(rows15))[::-1]
