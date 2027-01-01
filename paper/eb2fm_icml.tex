@@ -306,6 +306,7 @@ This paper presents a methodological and empirical dissection of one-step flow-m
 \vspace{0.15em}
 \label{tab:audit600_app}
 \scriptsize
+\renewcommand{\arraystretch}{0.88}
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular}{lccccccccc}
 \toprule
@@ -325,12 +326,13 @@ HybridOutFT (raw) & $0$ ($5\mathrm{K}$ FT) & $77.2 \pm 1.6$ & $84.0 \pm 1.8$ & $
 \multicolumn{10}{l}{\scriptsize $^\dagger$30-task cluster $t$-test for \texttt{HybridOutFT} vs.\ \texttt{Euler}: $p=0.0093$; \texttt{HybridOutFT+G} vs.\ \texttt{SeqGuide}: $+4.67$ pp ($p_{\text{Wilc}}=0.019$, $p_{\text{task}}=0.010$);} \\
 \multicolumn{10}{l}{\scriptsize \texttt{GENIE-MLP+G} vs.\ \texttt{HybridOutFT+G}: $-4.61$ pp, 95\% CI $[-6.94, -2.22]$, Wilcoxon $p=0.0009$.}
 \end{tabular}
-\vspace{-0.9em}
+\vspace{-1.35em}
 \end{table*}
 
+\vspace{-0.4em}
 \section{Proof of Proposition~\ref{prop:collapse} and Spectral Analysis of \textsc{SeqGuide}}
 \label{app:proof}
-
+\vspace{-0.25em}
 \subsection{Proof of Proposition~\ref{prop:collapse}}
 \begin{proof}
 \textbf{Part 1 (1-NFE Affine Subspace Equivalence).} At $\mathrm{NFE}=1$ ($t=1, \Delta t=1$), let $h = h_\theta(x_1, 1, o) \in \mathbb{R}^{H \times d_h}$ denote the frozen pre-readout representation. With $u_\theta(x_1, 1, o) = h W_u^\top + \mathbf{1}_H b_u^\top$ and $a_\phi(h) = h W_a^\top + \mathbf{1}_H b_a^\top$, whenever $\Pi_\rho$ is inactive ($\|\tfrac{1}{2}a_\phi(h)\|_F \le \rho \|u_\theta(x_1, 1, o)\|_F$),
