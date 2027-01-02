@@ -1,0 +1,113 @@
+{
+  "n_heldout_obs": 128,
+  "k_noise": 16,
+  "demo_roughness": 0.17293,
+  "theorem4_seqguide_criterion": {
+    "C_SG_mean": 0.4639,
+    "C_SG_ci95": [
+      0.45367,
+      0.47418
+    ],
+    "C_SG_positive_obs_frac_pct": 100.0,
+    "C_SG_leakage_term": 0.42446,
+    "C_SG_mean_curvature_term": 0.03944,
+    "C_SG_over_MSE": 0.1739,
+    "finite_alpha_MSE_raw": 2.6671,
+    "finite_alpha_MSE_seqguide_smooth": 2.63269,
+    "finite_alpha_delta_MSE": 0.03441,
+    "finite_alpha_delta_MSE_pct": 1.29
+  },
+  "predictors": {
+    "euler_1step": {
+      "H": 32,
+      "white_noise_theory_6_Hm2_over_H": 5.625,
+      "leakage_roughness_ratio": 5.409,
+      "ratio_pct_of_white_noise": 96.16,
+      "noise_share_of_total_roughness_pct": 93.29,
+      "total_roughness": 0.48531,
+      "mean_roughness": 0.06085,
+      "noise_roughness": 0.45276,
+      "noise_variance": 0.0837,
+      "mse_vs_demo": 2.6671,
+      "mse_kmean_vs_demo": 2.58863
+    },
+    "euler_plus_seqguide_smooth": {
+      "H": 32,
+      "white_noise_theory_6_Hm2_over_H": 5.625,
+      "leakage_roughness_ratio": 3.1362,
+      "ratio_pct_of_white_noise": 55.75,
+      "noise_share_of_total_roughness_pct": 87.61,
+      "total_roughness": 0.18142,
+      "mean_roughness": 0.03242,
+      "noise_roughness": 0.15894,
+      "noise_variance": 0.05068,
+      "mse_vs_demo": 2.63269,
+      "mse_kmean_vs_demo": 2.58518
+    },
+    "true_2step_oracle_lam1": {
+      "H": 32,
+      "white_noise_theory_6_Hm2_over_H": 5.625,
+      "leakage_roughness_ratio": 2.5653,
+      "ratio_pct_of_white_noise": 45.61,
+      "noise_share_of_total_roughness_pct": 46.53,
+      "total_roughness": 0.05784,
+      "mean_roughness": 0.0326,
+      "noise_roughness": 0.02691,
+      "noise_variance": 0.01049,
+      "mse_vs_demo": 2.5723,
+      "mse_kmean_vs_demo": 2.56246
+    },
+    "true_midpoint_oracle_lam2": {
+      "H": 32,
+      "white_noise_theory_6_Hm2_over_H": 5.625,
+      "leakage_roughness_ratio": 4.3451,
+      "ratio_pct_of_white_noise": 77.25,
+      "noise_share_of_total_roughness_pct": 94.59,
+      "total_roughness": 0.65784,
+      "mean_roughness": 0.07447,
+      "noise_roughness": 0.62226,
+      "noise_variance": 0.14321,
+      "mse_vs_demo": 2.74569,
+      "mse_kmean_vs_demo": 2.61142
+    },
+    "true_2nd_eval_diversity_increment": {
+      "H": 32,
+      "white_noise_theory_6_Hm2_over_H": 5.625,
+      "leakage_roughness_ratio": 4.9588,
+      "ratio_pct_of_white_noise": 88.16,
+      "noise_share_of_total_roughness_pct": 99.39,
+      "total_roughness": 0.51374,
+      "mean_roughness": 0.03506,
+      "noise_roughness": 0.5106,
+      "noise_variance": 0.10297,
+      "mse_vs_demo": 0.1341,
+      "mse_kmean_vs_demo": 0.03757
+    },
+    "sgd_linear_head_mid_7K": {
+      "H": 32,
+      "white_noise_theory_6_Hm2_over_H": 5.625,
+      "leakage_roughness_ratio": 5.486,
+      "ratio_pct_of_white_noise": 97.53,
+      "noise_share_of_total_roughness_pct": 92.98,
+      "total_roughness": 0.47431,
+      "mean_roughness": 0.06086,
+      "noise_roughness": 0.44102,
+      "noise_variance": 0.08039,
+      "mse_vs_demo": 2.63017,
+      "mse_kmean_vs_demo": 2.55481
+    },
+    "sgd_linear_head_hyb_7K": {
+      "H": 32,
+      "white_noise_theory_6_Hm2_over_H": 5.625,
+      "leakage_roughness_ratio": 5.1422,
+      "ratio_pct_of_white_noise": 91.42,
+      "noise_share_of_total_roughness_pct": 80.7,
+      "total_roughness": 0.18726,
+      "mean_roughness": 0.04558,
+      "noise_roughness": 0.15112,
+      "noise_variance": 0.02939,
+      "mse_vs_demo": 2.1667,
+      "mse_kmean_vs_demo": 2.13915
+    }
+  }
+}

@@ -1,44 +1,42 @@
-# What Actually Matters in One-Step Flow-Matching Action Policies?
+# White-Noise Prior Leakage Governs One-Step Flow-Matching Action Policies
 
-**A Frozen-Backbone Dissection Across VLAs and Video WAMs (`53,900` Closed-Loop Manipulation Rollouts: `41,900` Homogeneous Linux `EGL` A40 Primary Rollouts + `12,000` Single-Machine Nonlinear Capacity Rollouts)**
+**Theory, Causal Tests, and Closed-Form Calibration Across VLAs and Video WAMs (`66,500` Zero-Drift Closed-Loop Manipulation Rollouts: `54,500` Single-Cluster Homogeneous Linux `EGL` NVIDIA A40 Primary Rollouts + `12,000` Single-Machine Nonlinear Capacity Rollouts)**
 
 - **Full Double-Blind Two-Column Official ICML 2027 Manuscript (compiled via `tectonic`)**: [`paper/eb2fm_icml.tex`](paper/eb2fm_icml.tex) | [`EB2FM_ICML_Paper.pdf`](EB2FM_ICML_Paper.pdf)
 - **Detailed Chinese Technical & Empirical Dissection Report**: [`VTVFM_VLA_Theory_CN.pdf`](VTVFM_VLA_Theory_CN.pdf)
+- **Held-Out Universality Probe Dataset (`SmolVLA LIBERO`, `14-DoF ALOHA`, `6B FastWAM`)**: [`decisive_ext/probe_leakage_universality.py`](decisive_ext/probe_leakage_universality.py) | [`results/decisive_ext/leakage_theory_probe.json`](results/decisive_ext/leakage_theory_probe.json)
 - **Code-Locked 9,000-Episode Protocol & Raw Per-Episode JSONLs**: [`decisive/`](decisive/) | [`results/decisive/report.json`](results/decisive/report.json) (`protocol_hash = ef07d06ca09d22c0`)
-- **Unified 53,900-Rollout Dissection (`37,500` Paired 25-Arm LIBERO + `1,600` 14-DoF ALOHA + `2,800` 6B FastWAM = `41,900` Homogeneous Linux `EGL` A40 Rollouts, plus `12,000` `N=600` Single-Machine MLP Study & `1,068` Archived/Locomotion Diagnostics)**: [`decisive_ext/`](decisive_ext/) | [`results/decisive_ext/unified_report.json`](results/decisive_ext/unified_report.json)
+- **Unified 66,500-Rollout Dissection (`49,500` Paired 33-Arm LIBERO + `1,800` 9-Arm 14-DoF ALOHA + `3,200` 8-Arm 6B FastWAM = `54,500` Homogeneous Linux `EGL` A40 Rollouts, plus `12,000` `N=600` Single-Machine MLP Study)**: [`decisive_ext/`](decisive_ext/) | [`results/decisive_ext/unified_report.json`](results/decisive_ext/unified_report.json)
 
 ---
 
-## Core Findings (`53,900` Zero-Drift Closed-Loop Manipulation Rollouts)
+## Core Theoretical & Empirical Findings (`66,500` Zero-Drift Rollouts)
 
-1. **Bit-Exact Backbone Invariance, Per-Table Hardware Homogeneity, & 1-NFE Algebraic Subspace Equivalence (Proposition 1)**:
-   - Every linear-head evaluation asserts `0` drifted tensors across 100% of `489` frozen 450M SmolVLA tensors and 100% of frozen 6B FastWAM weights (`Wan2.2-TI2V-5B` video DiT + `ActionDiT` + `proprio_encoder` via `torch.equal`), executes with 100% per-table renderer/hardware homogeneity (`41,900` primary rollouts in Tables 1–3 on a single Linux `MUJOCO_GL=egl` NVIDIA A40 cluster; `12,000` MLP ablation rollouts in Table 4 on a single RTX 4090 `WGL` workstation), enforces `0` duplicate JSONL rows, and pairs exact SHA256 Gaussian noise across every `(suite, task, init_state, replan_step)`.
-   - At `NFE = 1`, prior to norm clipping, any linear curvature update $u_\theta - \tfrac{1}{2}a_\phi(h_\theta) = h_\theta(W_u - \tfrac{1}{2}W_a)^\top + \mathbf{1}(b_u - \tfrac{1}{2}b_a)^\top$ spans the identical affine subspace over frozen features $h_\theta$ as recalibrating the existing `< 0.002%` linear readout `action_out_proj`.
+1. **Universal White-Noise Prior Leakage Law (Lemma 1 & Strictly Held-Out Universality Probes)**:
+   - Under an exact CFM velocity field, 1-step Euler at $t=1$ outputs the conditional mean $\mu(o) = \mathbb{E}[a \mid o]$ *independent of initial noise $x_1$*. Thus all $x_1$-sensitivity in a 1-step policy is **prior-noise leakage** $e(x_1, o)$ alongside deterministic mean bias $b(o)$.
+   - Across strictly held-out observations on 450M SmolVLA (`LIBERO` $H=16$, `ALOHA` $H=50$) and frozen **6B FastWAM** ($H=32$), leakage accounts for **93.3%–99.8%** of total 1-NFE chunk roughness with roughness-to-variance ratio at **80%–96.2%** of exact finite-$H$ temporal white noise $\rho_{\mathrm{WN}}(H) = 6(H-2)/H$ (**96.2%** on 6B FastWAM: `5.409` vs. `5.625`).
 
-2. **Training-Free Proximal Sequence Guidance (`SeqGuide`) vs. Post-Hoc `ACT-EMA` Lag Collapse**:
-   - `SeqGuide` (`chunk_guide.py`, `< 0.05 ms` cached pentadiagonal projection with 4-step tapered boundary diagonal $M = \mathrm{diag}(1.0, 0.75, 0.50, 0.25, 0, \dots, 0)$ and discrete gripper exemption) reliably cuts physical arm jerk by **47%–65%** across every morphology, lifts 50Hz 14-DoF Bimanual ALOHA `TransferCube` `NFE = 1` success $2.6\times$ (**10.0% $\to$ 26.0%**, $p = 0.0004$), boosts unguided `OFP-LoRA` self-distillation by `+1.87 pp` ($p = 0.036$) with `-60%` jerk, and yields a modest standalone LIBERO lift (`+2.60 pp`, McNemar $p = 0.0097$, 30-task $p = 0.065$; driven by boundary-jump anchoring `Anchor-Only` **83.80%**, 30-task $p = 0.030$).
-   - Conversely, post-hoc cross-cycle exponential averaging (`ACT-EMA`) suffers severe observation-lag collapse on 10-step-replan **6B FastWAM** (**80.00% $\to$ 53.50%**, `-26.50 pp`, $p = 9.5 \times 10^{-26}$).
+2. **Causal Multi-Noise Intervention (`Euler K=8 Mean`, Zero Training, Zero Filter)**:
+   - Averaging $K=8$ independent $t=1$ noise draws at fixed observation $o$ (*zero temporal filter, zero ODE steps beyond $t=1$*, explicitly collapsing cross-noise diversity) cuts closed-loop arm jerk by **43.8%–78.7%**, preserves LIBERO (`81.67%` vs. `80.87%`) and 6B FastWAM (`80.50%` vs. `80.00%`) success, and lifts 14-DoF Bimanual ALOHA `TransferCube` **3.4× from `10.0% -> 34.0%`** ($p = 3.03 \times 10^{-6}$, `-78.7%` jerk, matching 10-step Euler's `35.0%` / `-78.9%`).
 
-3. **Disentangling $t=1$ Focusing vs. Midpoint Targets (Accuracy vs. Smoothness Trade-Off)**:
-   - **Global-$t$ Verdict (`NOT SUPPORTED`)**: Under both the locked 9,000-episode protocol (`83.87%` vs. `83.80%` on homogeneous A40, $p = 1.000$; `83.67%` vs. `83.67%` in the archived snapshot) and a confounder-free 4,800-frame `Clean 2x2` control (`83.47%` vs. `84.00%`, $p = 0.66$), global-$t$ midpoint distillation provides zero accuracy advantage over matched 1st-order readout while inflating unguided arm jerk by **+116% to +188%**.
-   - **$t=1$ Focusing Unlocks Accuracy, Pure Midpoint Trades Away Smoothness**: Under 50% $t=1$ focusing, pure midpoint (`t1-Midpoint + SeqGuide`) *does* boost VLA accuracy—reaching **85.73%** on LIBERO (tying `t1-Hybrid + SeqGuide`'s **85.87%**, $p = 0.95$) and **36.0%** on ALOHA `TransferCube` (`19.0%` vs. `16.0%` pooled, $p = 0.31$)—**but completely forfeits `SeqGuide`'s jerk suppression on LIBERO (`+6.4%` mean $\Delta\mathcal{D}_2$)**, drops `-30 pp` on LIBERO-Goal Task 0, and **significantly underperforms data-anchored $t=1$ calibration on frozen 6B FastWAM** (`78.50%` vs. `85.25%` `t1-1stOrder+G`, `-6.75 pp`, $p = 0.0016$, and `85.75%` `t1-Hybrid+G`, `-7.25 pp`, $p = 5.7 \times 10^{-5}$, 40-task $p = 0.0008$).
-   - **Nonlinear `GENIE-MLP` (`338K` Params, `12,000` Rollouts on `N=600` States)**: Overfits (`79.39%`), trailing 5K linear hybrid calibration (`84.00%`, `-4.61 pp`, Wilcoxon $p = 0.0009$).
+3. **Closed-Form Zero-Retraining Cholesky Ridge $\lambda$-Knob & Sequence-Aware Capacity (Propositions 1 & 2)**:
+   - Solving float64 Cholesky Ridge (*zero SGD iterations*, relative additivity error `4.3e-8` vs. `32%–36%` under clipped AdamW) turns $\lambda \in [0, 2]$ into a zero-retraining test-time knob across 1,500 LIBERO states: pure conditional-mean calibration `Ridge (λ=0.0) + SeqGuide` (**87.53%**, `-69.0%` jerk) and `Ridge (λ=0.5) + SeqGuide` (**88.00%**, `+7.13 pp` vs. Euler, $p = 1.95 \times 10^{-11}$, 30-task $p = 0.0017$) match `108x` larger `543K`-parameter 16-layer `LoRA-CFM + SeqGuide` (`87.00%`, $p = 0.31$) and `OFP-LoRA + SeqGuide` (`86.53%`), while closed-loop jerk grows quadratically with $\lambda$ (`4.31x` from $\lambda=1\to 2$ vs. `4.00x` theory).
+   - While a 12K sequence-aware `TemporalChunkHead` recovers SmolVLA's smooth midpoint structure on held-out frames (`ratio 1.49–1.81` vs. `4.41–4.63` for pointwise linear heads) and reaches `85.27%` with `SeqGuide`, closed-form 5K mean/hybrid calibration + `SeqGuide` (`87.53%–88.00%`, $p = 0.0062$) outperforms second-order midpoint distillation without touching backbone weights (`338K GENIE-MLP` overfits by `-4.61 pp`, $p = 0.0009$).
 
-4. **5K Linear $t=1$ Hybrid Calibration Reconciles Accuracy & Smoothness — Statistically Indistinguishable from `108x` Larger `543K` LoRA & One-Step Self-Distillation**:
-   - **450M SmolVLA LIBERO (`1,500` States, `37,500` Homogeneous A40 Rollouts)**: Pure 1st-order $t=1$ CFM calibration (`84.47%` 640-fr, `85.40%` 4,800-fr) captures most of the gain, while blending 50% midpoint (`t1-Hybrid + SeqGuide`, `5,047` params) adds a consistent non-negative edge: on the **exact same 640-frame pool**, `t1-Hybrid + SeqGuide` reaches **85.87%** (`+5.00 pp` vs. Euler, $p = 1.9 \times 10^{-6}$, 30-task $p = 0.0025$, $p_{\text{Holm}} = 0.0051$)—statistically indistinguishable from 640-frame `543,416`-parameter 16-layer `LoRA-CFM + SeqGuide` (**87.00%**, `-1.13 pp`, $p = 0.26$) and `OFP-LoRA + SeqGuide` (**86.53%**, `-0.67 pp`, $p = 0.52$)—while full-frame `Clean-t1-Hybrid + SeqGuide` (`5,047` params, 4,800 frames) reaches **86.93%** (`+6.07 pp` vs. Euler, $p = 2.4 \times 10^{-9}$, 30-task $p = 0.0013$, $p_{\text{Holm}} = 0.0053$, `-62%` jerk; `93W/94L`, $p = 1.000$ vs. `LoRA-CFM+G`).
-   - **50Hz 14-DoF Bimanual ALOHA (`200` States)**: `t1-Hybrid + SeqGuide` reaches **30.0%** on `TransferCube` (`+20.0 pp` over 1-step Euler `10.0%`, $p = 8.8 \times 10^{-5}$, `-74.5%` jerk), openly reporting the `6.0%` frozen-base ceiling on `Insertion`.
-   - **Frozen 6B FastWAM (`400` States, 40 Tasks)**: `t1-Hybrid + SeqGuide` (`7,175` params = `0.00012%`) reaches **85.75%** (`+5.75 pp` vs. Euler `80.00%`, $p = 0.0014$, 40-task $p = 0.0048$, positive across all 3 seeds `+5.15 / +5.30 / +6.82 pp`, `-75.7%` jerk).
+4. **A-Priori Offline `SeqGuide` Criterion $\mathcal{C}_{\mathrm{SG}}$ (Proposition 3) & Scaling to Frozen 6B FastWAM**:
+   - Without running simulation, offline $\mathcal{C}_{\mathrm{SG}} = \mathbb{E}\langle \hat{a}-a, D_2^\top D_2\hat{a}\rangle$ predicts closed-loop `SeqGuide` accuracy gains across all benchmarks (`ALOHA +7.31/+8.97 -> +16.0 pp`; `LIBERO +1.79..+5.12 -> +2.60 pp`; `6B FastWAM +0.464 -> -0.75 pp`). Pairing 7,175-parameter (`0.00012%`) $t=1$ calibration with `<0.05 ms` `SeqGuide` on frozen 6B FastWAM lifts success to **85.75%** (`+5.75 pp` vs. Euler, 40-task $p = 0.0048$, `-75.7%` jerk; all primary Holm–Bonferroni $p_{\text{Holm}} \le 0.0076$) while avoiding `ACT-EMA`'s `-26.50 pp` replanning-lag collapse.
 
 ---
 
-## Reproducing All Audits, Figures, and Paper Builds
+## Reproducing All Probes, Statistical Audits, Figures, and Paper Builds
 
 ```bash
 # 1. Verify immutable code-locked unit tests and protocol SHA256 hash (ef07d06ca09d22c0)
 pytest decisive -q
 python decisive/analyze.py
 
-# 2. Verify all 54,900 zero-drift episodes (with strict zero-duplicate assertions & homogeneous A40 tables)
+# 2. Run held-out universality probes & aggregate all 66,500 zero-drift closed-loop episodes
+python -m decisive_ext.probe_leakage_universality --mode merge
 python analyze_independent_600.py
 python decisive_ext/analyze_all.py
 

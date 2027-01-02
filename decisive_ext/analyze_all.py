@@ -49,6 +49,14 @@ ALL_LIBERO_ARMS = [
     "c2x2_t1_1st_guide",
     "c2x2_t1_mid_guide",
     "c2x2_t1_hyb_guide",
+    "euler_k8_mean",
+    "ridge_lam00_guide",
+    "ridge_lam05_guide",
+    "ridge_lam10_guide",
+    "ridge_lam15_guide",
+    "ridge_lam20_guide",
+    "tempconv_mid",
+    "tempconv_mid_guide",
     "euler_nfe2",
     "euler_nfe10",
 ]
@@ -108,7 +116,7 @@ def analyze_libero_1500(dec_dir: Path, ext_dir: Path) -> dict:
                 raise ValueError(f"Duplicate key in decisive/: {k}")
             table[k] = r
 
-    for sub in ("episodes", "episodes_baselines"):
+    for sub in ("episodes", "episodes_baselines", "episodes_theory"):
         sub_dir = ext_dir / sub
         if not sub_dir.exists():
             continue
@@ -213,6 +221,27 @@ def analyze_libero_1500(dec_dir: Path, ext_dir: Path) -> dict:
         ("euler_nfe10", "euler"),
         ("t1_hybrid_guide", "euler_nfe10"),
         ("t1_readout_guide", "euler_nfe10"),
+        ("euler_k8_mean", "euler"),
+        ("euler_k8_mean", "seqguide"),
+        ("ridge_lam00_guide", "euler"),
+        ("ridge_lam05_guide", "euler"),
+        ("ridge_lam10_guide", "euler"),
+        ("ridge_lam15_guide", "euler"),
+        ("ridge_lam20_guide", "euler"),
+        ("ridge_lam05_guide", "ridge_lam00_guide"),
+        ("ridge_lam05_guide", "ridge_lam10_guide"),
+        ("ridge_lam05_guide", "ridge_lam20_guide"),
+        ("ridge_lam10_guide", "ridge_lam00_guide"),
+        ("ridge_lam20_guide", "ridge_lam00_guide"),
+        ("ridge_lam05_guide", "c2x2_t1_hyb_guide"),
+        ("ridge_lam05_guide", "lora_cfm_guide"),
+        ("tempconv_mid", "euler"),
+        ("tempconv_mid_guide", "euler"),
+        ("tempconv_mid_guide", "tempconv_mid"),
+        ("tempconv_mid_guide", "c2x2_t1_mid_guide"),
+        ("tempconv_mid_guide", "ridge_lam10_guide"),
+        ("tempconv_mid_guide", "ridge_lam05_guide"),
+        ("tempconv_mid_guide", "c2x2_t1_hyb_guide"),
     ]
     for a, b in pairs:
         if a in y and b in y:
@@ -232,8 +261,12 @@ def analyze_aloha(ext_dir: Path) -> dict:
     if not aloha_dir.exists():
         return {}
     rows = [json.loads(x) for f in sorted(aloha_dir.glob("*.jsonl")) for x in f.read_text().splitlines() if x.strip()]
+    th_aloha_dir = ext_dir / "episodes_theory_aloha"
+    if th_aloha_dir.exists():
+        rows.extend([json.loads(x) for f in sorted(th_aloha_dir.glob("*.jsonl")) for x in f.read_text().splitlines() if x.strip()])
     suites = ["aloha_transfer_cube", "aloha_insertion"]
-    arms = ["euler", "act_ema", "seqguide", "t1_readout_guide", "t1_hybrid_guide", "eb2_guide", "euler_nfe2", "euler_nfe10"]
+    base_arms = ["euler", "act_ema", "seqguide", "t1_readout_guide", "t1_hybrid_guide", "eb2_guide", "euler_nfe2", "euler_nfe10"]
+    all_cand_arms = base_arms + ["euler_k8_mean"]
     table = {}
     for r in rows:
         k = (r["arm"], r["suite"], r["ep"])
@@ -245,7 +278,8 @@ def analyze_aloha(ext_dir: Path) -> dict:
     present_suites = []
     for s in suites:
         n_eps = max([r["ep"] + 1 for r in rows if r["suite"] == s], default=0)
-        if n_eps == 0 or not all((a, s, e) in table for a in arms for e in range(n_eps)):
+        arms = [a for a in all_cand_arms if n_eps > 0 and all((a, s, e) in table for e in range(n_eps))]
+        if n_eps == 0 or not all(a in arms for a in base_arms):
             continue
         present_suites.append((s, n_eps))
         y = {a: np.array([table[(a, s, e)]["success"] for e in range(n_eps)], dtype=float) for a in arms}
@@ -274,14 +308,17 @@ def analyze_aloha(ext_dir: Path) -> dict:
                 "t1_hybrid_guide_vs_seqguide": paired_binary_compare(y["t1_hybrid_guide"], y["seqguide"]),
                 "t1_hybrid_guide_vs_t1_readout_guide": paired_binary_compare(y["t1_hybrid_guide"], y["t1_readout_guide"]),
                 "t1_hybrid_guide_vs_eb2_guide": paired_binary_compare(y["t1_hybrid_guide"], y["eb2_guide"]),
+                **({"euler_k8_mean_vs_euler": paired_binary_compare(y["euler_k8_mean"], y["euler"]),
+                    "euler_k8_mean_vs_seqguide": paired_binary_compare(y["euler_k8_mean"], y["seqguide"])} if "euler_k8_mean" in y else {}),
             },
         }
     if len(present_suites) == 2 and present_suites[0][1] == present_suites[1][1]:
         n_eps = present_suites[0][1]
-        y_pool = {a: np.array([[table[(a, s, e)]["success"] for e in range(n_eps)] for s, _ in present_suites], dtype=float) for a in arms}
+        pool_arms = [a for a in all_cand_arms if all((a, s, e) in table for s, _ in present_suites for e in range(n_eps))]
+        y_pool = {a: np.array([[table[(a, s, e)]["success"] for e in range(n_eps)] for s, _ in present_suites], dtype=float) for a in pool_arms}
         out["pooled"] = {
             "n_unique": 2 * n_eps,
-            "sr_pct": {a: round(100.0 * float(y_pool[a].mean()), 2) for a in arms},
+            "sr_pct": {a: round(100.0 * float(y_pool[a].mean()), 2) for a in pool_arms},
             "comparisons": {
                 "seqguide_vs_euler": paired_binary_compare(y_pool["seqguide"], y_pool["euler"]),
                 "seqguide_vs_act_ema": paired_binary_compare(y_pool["seqguide"], y_pool["act_ema"]),
@@ -290,6 +327,8 @@ def analyze_aloha(ext_dir: Path) -> dict:
                 "t1_hybrid_guide_vs_seqguide": paired_binary_compare(y_pool["t1_hybrid_guide"], y_pool["seqguide"]),
                 "t1_hybrid_guide_vs_t1_readout_guide": paired_binary_compare(y_pool["t1_hybrid_guide"], y_pool["t1_readout_guide"]),
                 "t1_hybrid_guide_vs_eb2_guide": paired_binary_compare(y_pool["t1_hybrid_guide"], y_pool["eb2_guide"]),
+                **({"euler_k8_mean_vs_euler": paired_binary_compare(y_pool["euler_k8_mean"], y_pool["euler"]),
+                    "euler_k8_mean_vs_seqguide": paired_binary_compare(y_pool["euler_k8_mean"], y_pool["seqguide"])} if "euler_k8_mean" in y_pool else {}),
             },
         }
     return out
@@ -300,8 +339,11 @@ def analyze_fastwam(ext_dir: Path, n_init: int = 10) -> dict:
     if not wam_dir.exists():
         return {}
     rows = [json.loads(x) for f in sorted(wam_dir.glob("*.jsonl")) for x in f.read_text().splitlines() if x.strip()]
+    th_wam_dir = ext_dir / "episodes_theory_fastwam"
+    if th_wam_dir.exists():
+        rows.extend([json.loads(x) for f in sorted(th_wam_dir.glob("*.jsonl")) for x in f.read_text().splitlines() if x.strip()])
     suites = ["libero_spatial", "libero_goal", "libero_object", "libero_10"]
-    arms = ["euler", "act_ema", "seqguide", "t1_readout_guide", "t1_hybrid_guide", "eb2_guide", "euler_nfe2"]
+    arms = ["euler", "euler_k8_mean", "act_ema", "seqguide", "t1_readout_guide", "t1_hybrid_guide", "eb2_guide", "euler_nfe2"]
     table = {}
     for r in rows:
         k = (r["arm"], r["suite"], r["task"], r["init"])
@@ -358,6 +400,8 @@ def analyze_fastwam(ext_dir: Path, n_init: int = 10) -> dict:
         ("eb2_guide", "seqguide"),
         ("eb2_guide", "t1_readout_guide"),
         ("euler_nfe2", "euler"),
+        ("euler_k8_mean", "euler"),
+        ("euler_k8_mean", "seqguide"),
     ]:
         if a in y and b in y:
             comparisons[f"{a}_vs_{b}"] = paired_binary_compare(y[a], y[b], suites=suites)
@@ -397,7 +441,7 @@ def analyze_same_cluster_a40(dec_dir: Path, ext_dir: Path) -> dict:
                 raise ValueError(f"Duplicate key in same_cluster decisive: {k}")
             table[k] = r
 
-    for sub in ("episodes", "episodes_baselines"):
+    for sub in ("episodes", "episodes_baselines", "episodes_theory"):
         sub_dir = ext_dir / sub
         if not sub_dir.exists():
             continue
@@ -486,6 +530,27 @@ def analyze_same_cluster_a40(dec_dir: Path, ext_dir: Path) -> dict:
                 ("c2x2_t1_hyb_guide", "ofp_lora_guide"),
                 ("c2x2_t1_hyb_guide", "euler"),
                 ("euler_nfe10", "euler"),
+                ("euler_k8_mean", "euler"),
+                ("euler_k8_mean", "seqguide"),
+                ("ridge_lam00_guide", "euler"),
+                ("ridge_lam05_guide", "euler"),
+                ("ridge_lam10_guide", "euler"),
+                ("ridge_lam15_guide", "euler"),
+                ("ridge_lam20_guide", "euler"),
+                ("ridge_lam05_guide", "ridge_lam00_guide"),
+                ("ridge_lam05_guide", "ridge_lam10_guide"),
+                ("ridge_lam05_guide", "ridge_lam20_guide"),
+                ("ridge_lam10_guide", "ridge_lam00_guide"),
+                ("ridge_lam20_guide", "ridge_lam00_guide"),
+                ("ridge_lam05_guide", "c2x2_t1_hyb_guide"),
+                ("ridge_lam05_guide", "lora_cfm_guide"),
+                ("tempconv_mid", "euler"),
+                ("tempconv_mid_guide", "euler"),
+                ("tempconv_mid_guide", "tempconv_mid"),
+                ("tempconv_mid_guide", "c2x2_t1_mid_guide"),
+                ("tempconv_mid_guide", "ridge_lam10_guide"),
+                ("tempconv_mid_guide", "ridge_lam05_guide"),
+                ("tempconv_mid_guide", "c2x2_t1_hyb_guide"),
             ]
             if a in y and b in y
         },
